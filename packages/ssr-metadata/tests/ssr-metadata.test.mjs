@@ -61,6 +61,11 @@ test("framework is inherited across files through a custom base", () => {
   assert.equal(ssrOf("ChildElement").domComplexity, "full");
 });
 
+test("a component that reads ancestors is full tier, because the chain is built in the DOM", () => {
+  assert.equal(ssrOf("AncestorReader").needsAncestorStack, true);
+  assert.equal(ssrOf("AncestorReader").domComplexity, "full");
+});
+
 test("classes that do not extend an element base get no x-ssr", () => {
   assert.equal(ssrOf("NotAnElement"), undefined);
 });

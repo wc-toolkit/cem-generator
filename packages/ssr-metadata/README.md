@@ -35,13 +35,14 @@ interface SsrMetadata {
 - `framework`: `LitElement` or `FASTElement` in the inheritance chain; a `@Component` decorator imported from `@stencil/core`; otherwise `vanilla`.
 - `domComplexity`: `client-only` for an unguarded `getContext`, `IntersectionObserver`, `ResizeObserver`, `localStorage`, `sessionStorage`, or `requestAnimationFrame`. Otherwise `full` for imperative DOM APIs (`createElement`, `querySelector(All)`, `appendChild`, `insertBefore`, `closest`), or for `lit`, `fast`, or `stencil`. Otherwise `minimal`. A use is guarded by `typeof window !== 'undefined'` in an enclosing `if`, ternary, or `&&`, or after an early return on `typeof window === 'undefined'`.
 - `dependencies`: hyphenated tags in `html` templates, `createElement` string arguments, and `innerHTML` assignments.
-- `needsLightDomChildren`, `needsAncestorStack`, and `staticStyles` follow the analyzer plugin's rules (see `packages/cem-plugin-ssr-metadata/README.md` in the wc-ssr repo).
+- `needsAncestorStack` (`closest`, `parentElement`, `parentNode` on `this`, or `@consume`) also makes `domComplexity` `full`, because the ancestor chain is built in the DOM. `needsLightDomChildren` and `staticStyles` follow the analyzer plugin's rules (see `packages/cem-plugin-ssr-metadata/README.md` in the wc-ssr repo).
 
 ## Limits
 
 - Only the constructor, `connectedCallback`, `willUpdate`, and `render` are scanned.
 - Tags come from the manifest's `tagName`. Stencil `@Component({ tag })` and FAST `define({ name })` are read by this plugin, so FAST and Stencil tags are set here too.
 - `styleUrl` is not read.
+- `@consume` context is flagged, but the context protocol is not implemented by the engine.
 
 ## Tests
 
