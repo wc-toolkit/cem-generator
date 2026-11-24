@@ -117,6 +117,9 @@ export function ssrMetadataPlugin(): Plugin {
               dependencies: metadata.dependencies.filter(
                 (tag) => tag !== declaration.tagName && definedTags.has(tag),
               ),
+              // A declared slot means the component may depend on its children, and it covers
+              // library helpers that the source scan cannot see.
+              needsLightDomChildren: metadata.needsLightDomChildren || (declaration.slots?.length ?? 0) > 0,
             },
           } as Partial<ClassFragment>;
         }

@@ -66,8 +66,12 @@ test("a component that reads ancestors is full tier, because the chain is built 
   assert.equal(ssrOf("AncestorReader").domComplexity, "full");
 });
 
-test("a slot-presence check made from a template helper flags light DOM children", () => {
+test("a declared slot flags light DOM children", () => {
   assert.equal(ssrOf("SlotHelper").needsLightDomChildren, true);
+});
+
+test("a library helper name alone does not flag light DOM children", () => {
+  assert.equal(ssrOf("HelperOnly").needsLightDomChildren, false);
 });
 
 test("classes that do not extend an element base get no x-ssr", () => {

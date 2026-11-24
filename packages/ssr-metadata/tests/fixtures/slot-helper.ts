@@ -1,9 +1,9 @@
+/**
+ * @slot footer - The panel footer.
+ */
 export class SlotHelper extends HTMLElement {
-  protected contentTemplate() {
-    return this.hasDefaultSlot() ? "yes" : "no";
-  }
   render() {
-    return this.contentTemplate();
+    return this.hasDefaultSlot() ? "yes" : "no";
   }
 }
 customElements.define("slot-helper", SlotHelper);
