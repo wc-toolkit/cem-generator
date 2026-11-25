@@ -74,6 +74,18 @@ test("a library helper name alone does not flag light DOM children", () => {
   assert.equal(ssrOf("HelperOnly").needsLightDomChildren, false);
 });
 
+test("a browser API after an isServer early return is not client-only", () => {
+  assert.notEqual(ssrOf("ServerGuarded").domComplexity, "client-only");
+});
+
+test("a feature test for the API itself is a guard", () => {
+  assert.notEqual(ssrOf("FeatureGuarded").domComplexity, "client-only");
+});
+
+test("a positive !isServer guard is a guard", () => {
+  assert.notEqual(ssrOf("PositiveServerGuard").domComplexity, "client-only");
+});
+
 test("classes that do not extend an element base get no x-ssr", () => {
   assert.equal(ssrOf("NotAnElement"), undefined);
 });
