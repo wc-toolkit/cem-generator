@@ -237,18 +237,6 @@ importers:
         specifier: ^3.5.0
         version: 3.5.42(typescript@7.1.0-beta)
 
-  packages/ssr-metadata:
-    dependencies:
-      '@wc-toolkit/cem-generator':
-        specifier: workspace:*
-        version: link:../core
-      '@wc-toolkit/cem-generator-utils':
-        specifier: workspace:*
-        version: link:../core-utils
-      typescript:
-        specifier: 'catalog:'
-        version: 7.1.0-beta
-
 packages:
 
   '@astrojs/compiler@2.13.1':

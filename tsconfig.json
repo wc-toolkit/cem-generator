@@ -11,7 +11,6 @@
     { "path": "packages/plugins/solid" },
     { "path": "packages/plugins/svelte" },
     { "path": "packages/plugins/lwc" },
-    { "path": "packages/ssr-metadata" },
     { "path": "packages/bundler-plugin" },
     { "path": "packages/cli" }
   ],

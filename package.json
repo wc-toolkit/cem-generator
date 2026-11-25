@@ -40,7 +40,6 @@
     "test:cli": "pnpm --filter @wc-toolkit/cem-generator-cli test",
     "test:bundler": "pnpm --dir packages/bundler-plugin exec node --test tests/*.test.mjs",
     "test:plugins": "pnpm -r --filter './packages/plugins/*' --if-present test",
-    "test:ssr-metadata": "pnpm --filter @wc-toolkit/cem-generator-ssr-metadata test",
     "test": "pnpm build && pnpm -r --filter './packages/**' --if-present test",
     "version": "changeset version",
     "release": "pnpm build && changeset publish"
