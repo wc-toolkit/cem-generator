@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 
 import { generateCem } from "../dist/pipeline.js";
 import { validateGeneratedManifest } from "../dist/validation.js";
+import * as ts from "typescript/ast";
 import { API } from "typescript/sync";
 import * as is from "typescript/ast/is";
 import { getParsedTypeText } from "../../core-utils/dist/index.js";
@@ -497,4 +498,60 @@ test("manifest invariant validation rejects broken export references", () => {
       error?.name === "ManifestValidationError" &&
       error.failures.some((failure) => failure.message.includes("missing declaration")),
   );
+});
+
+test("plugins receive the TypeScript API that built the program", () => {
+  let api;
+  generateCem({
+    tsConfigPath: fixturesTsConfig,
+    include: ["inheritance-fixture.ts"],
+    plugins: [
+      {
+        name: "probe",
+        onFile(context) {
+          api = context.typescript;
+          return {};
+        },
+      },
+    ],
+  });
+
+  assert.equal(typeof api.isClassDeclaration, "function");
+  assert.equal(api.SyntaxKind, ts.SyntaxKind);
+});
+
+test("cross-file hooks receive the run's program context, matching the per-file context", () => {
+  let fileChecker;
+  const seen = {};
+  generateCem({
+    tsConfigPath: fixturesTsConfig,
+    include: ["inheritance-fixture.ts"],
+    plugins: [
+      {
+        name: "run-context-probe",
+        onFile(context) {
+          fileChecker = context.checker;
+          return {};
+        },
+        afterAllFiles(manifest, run) {
+          seen.afterAllFiles = run;
+          return {};
+        },
+        afterManifest(manifest, run) {
+          seen.afterManifest = run;
+          return {};
+        },
+        afterGenerate(cem, run) {
+          seen.afterGenerate = run;
+        },
+      },
+    ],
+  });
+
+  for (const hook of ["afterAllFiles", "afterManifest", "afterGenerate"]) {
+    assert.ok(seen[hook], `${hook} received a context`);
+    assert.equal(seen[hook].checker, fileChecker, `${hook} checker is the run's checker`);
+    assert.equal(seen[hook].typescript.SyntaxKind, ts.SyntaxKind, `${hook} typescript is the generator's`);
+    assert.equal(typeof seen[hook].program.getProject, "function", `${hook} program is the run's program`);
+  }
 });

@@ -1,4 +1,5 @@
 import * as ts from "typescript/ast";
+import * as is from "typescript/ast/is";
 import type { API, Checker, CompilerOptions } from "typescript/sync";
 import path from "node:path";
 import fs from "node:fs";
@@ -13,6 +14,8 @@ import {
   DetectorPlugin,
   AnnotatorPlugin,
   FileContext,
+  ProgramContext,
+  TypeScriptApi,
   Plugin,
   isDetectorPlugin,
   isAnnotatorPlugin,
@@ -346,9 +349,14 @@ function analyzeProgram(
     }
   }
 
-  applyDetectorAfterAllFiles(manifest, detectors);
+  const runContext: ProgramContext = {
+    typescript: typescriptApi,
+    program: programResult.program,
+    checker,
+  };
+  applyDetectorAfterAllFiles(manifest, detectors, runContext);
   applyBuiltInInheritance(manifest, inheritance);
-  applyAnnotators(manifest, annotators);
+  applyAnnotators(manifest, annotators, runContext);
 
   const cem = toCemPackage(manifest, {
     sort,
@@ -367,7 +375,7 @@ function analyzeProgram(
     programResult.program,
   );
   for (const plugin of allPlugins) {
-    plugin.afterGenerate?.(cem);
+    plugin.afterGenerate?.(cem, runContext);
   }
   return cem;
 }
@@ -900,6 +908,8 @@ function claimFile(
   return claims;
 }
 
+const typescriptApi = { ...ts, ...is } as TypeScriptApi;
+
 function analyzeFile(
   sourceFile: ts.SourceFile,
   checker: Checker,
@@ -914,6 +924,7 @@ function analyzeFile(
     sourceText,
     sourceFile,
     checker,
+    typescript: typescriptApi,
     typeParsing,
   };
 
@@ -1012,17 +1023,25 @@ function deepEqual(a: unknown, b: unknown): boolean {
   return true;
 }
 
-function applyDetectorAfterAllFiles(manifest: InternalManifest, detectors: DetectorPlugin[]) {
+function applyDetectorAfterAllFiles(
+  manifest: InternalManifest,
+  detectors: DetectorPlugin[],
+  runContext: ProgramContext,
+) {
   for (const detector of detectors) {
     if (!detector.afterAllFiles) continue;
-    const patch = detector.afterAllFiles(manifest);
+    const patch = detector.afterAllFiles(manifest, runContext);
     applyManifestPatch(manifest, detector.name, patch, "Detector");
   }
 }
 
-function applyAnnotators(manifest: InternalManifest, annotators: AnnotatorPlugin[]) {
+function applyAnnotators(
+  manifest: InternalManifest,
+  annotators: AnnotatorPlugin[],
+  runContext: ProgramContext,
+) {
   for (const plugin of annotators) {
-    const patch = plugin.afterManifest(manifest);
+    const patch = plugin.afterManifest(manifest, runContext);
     applyManifestPatch(manifest, plugin.name, patch, "Annotator");
   }
 }

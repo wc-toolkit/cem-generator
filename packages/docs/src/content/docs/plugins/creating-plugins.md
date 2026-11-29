@@ -41,11 +41,23 @@ interface Plugin {
   name: string;
   shouldAnalyze?(sourceText: string, filePath: string): boolean;
   onFile?(context: FileContext): ManifestFragment;
-  afterAllFiles?(manifest: Readonly<InternalManifest>): ManifestPatch;
-  afterManifest?(manifest: Readonly<InternalManifest>): ManifestPatch;
-  afterGenerate?(manifest: Package): void;
+  afterAllFiles?(manifest: Readonly<InternalManifest>, context: ProgramContext): ManifestPatch;
+  afterManifest?(manifest: Readonly<InternalManifest>, context: ProgramContext): ManifestPatch;
+  afterGenerate?(manifest: Package, context: ProgramContext): void;
 }
 ```
+
+Every hook after `onFile` receives a `ProgramContext` as its second argument. It is shared by the whole run:
+
+```ts
+interface ProgramContext {
+  typescript: TypeScriptApi; // the same API as FileContext.typescript
+  program: Program;          // the run's TypeScript program, from typescript/sync
+  checker: Checker;          // the same checker as FileContext.checker
+}
+```
+
+Use it for cross-file questions, such as resolving a symbol declared in another module. `onFile` gets the same API as `context.typescript` and the same checker, through `FileContext`.
 
 `onFile` and `afterAllFiles` are detector hooks. `afterManifest` is the
 final-manifest enrichment hook and runs after detection and inheritance. A
@@ -108,7 +120,7 @@ export const myFrameworkPlugin = (): DetectorPlugin => ({
 
 ## TypeScript AST Analysis
 
-Analyze classes with the TypeScript 7.1 client API. AST node types and enums come from `typescript/ast`, type guards from `typescript/ast/is`, and checker types from `typescript/sync`. Use the `checker` from `FileContext` rather than creating your own program:
+Analyze classes with the TypeScript 7.1 client API. AST node types and enums come from `typescript/ast`, type guards from `typescript/ast/is`, and checker types from `typescript/sync`. Use the `checker` from `FileContext` rather than creating your own program. Inside a plugin, `context.typescript` gives you the same API the generator uses, so you can skip importing `typescript/ast` yourself. A separate import works only when it resolves to the same TypeScript copy as cem-generator, so prefer `context.typescript`:
 
 ```ts
 import * as ts from "typescript/ast";

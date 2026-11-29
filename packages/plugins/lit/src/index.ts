@@ -228,6 +228,7 @@ function resolveLitMixin(
     sourceText: sourceFile.getFullText(),
     sourceFile,
     checker: context.checker,
+    typescript: context.typescript,
     typeParsing: context.typeParsing,
   };
   const nestedNames = getLitMixinNames(implementation);

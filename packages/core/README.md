@@ -22,8 +22,9 @@ Core engine package for developers and agents building CEM analysis flows.
 
 - `shouldAnalyze(sourceText, filePath)` runs once per detector per file as a cheap prefilter
 - `onFile(context)` runs for analyzed files and returns class fragments
-- `afterAllFiles(manifest)` runs once for cross-file detector enrichment with additive-only patch semantics
-- `afterGenerate(manifest)` runs after CEM conversion and validation for output-side effects such as generated integration files
+- `afterAllFiles(manifest, context)` runs once for cross-file detector enrichment with additive-only patch semantics
+- `afterGenerate(manifest, context)` runs after CEM conversion and validation for output-side effects such as generated integration files
+- `afterAllFiles`, `afterManifest`, and `afterGenerate` receive a `ProgramContext` (`typescript`, `program`, `checker`) shared by the run. `FileContext` (for `onFile`) carries `typescript` and `checker` too
 - Annotators run after detectors and are also additive-only
 
 ## Main exports
