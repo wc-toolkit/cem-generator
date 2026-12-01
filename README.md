@@ -153,7 +153,6 @@ Each package now has an independent `demo/` directory so behavior can be
 evaluated in isolation.
 
 - Core demo (vanilla only): `pnpm demo:core`
-- Core utils demo (parser output): `pnpm demo:core-utils`
 - Example framework plugin demo: `pnpm demo:lit`
 - Run all package demos: `pnpm demo:all`
 

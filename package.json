@@ -19,7 +19,6 @@
     "docs:build": "pnpm --filter @wc-toolkit/cem-generator-docs build",
     "docs:preview": "pnpm --filter @wc-toolkit/cem-generator-docs preview",
     "demo:core": "pnpm --filter @wc-toolkit/cem-generator demo",
-    "demo:core-utils": "pnpm --filter @wc-toolkit/cem-generator-utils demo",
     "demo:lit": "pnpm --filter @wc-toolkit/cem-generator-lit demo",
     "demo:fast": "pnpm --filter @wc-toolkit/cem-generator-fast demo",
     "demo:stencil": "pnpm --filter @wc-toolkit/cem-generator-stencil demo",
