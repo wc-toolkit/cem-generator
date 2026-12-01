@@ -1,32 +1,39 @@
 import fs from "node:fs";
 import module from "node:module";
 import path from "node:path";
-import * as ts from "typescript/ast";
-import { isDecorator } from "typescript/ast/is";
-import { API, type Symbol as TsSymbol } from "typescript/sync";
+import * as ts from "tsrs/ast";
+import { isDecorator } from "tsrs/ast/is";
+import { API, type Symbol as TsSymbol } from "tsrs/sync";
 
 let scopedCompilerPath: string | undefined;
 
-function tsrsCompilerPath(): string | undefined {
+function tsrsCompilerPath(): string {
+  const require = module.createRequire(import.meta.url);
+  const packageJsonPath = require.resolve("tsrs/package.json");
+  const tsrsDir = path.dirname(packageJsonPath);
   try {
-    const require = module.createRequire(import.meta.url);
-    const packageJsonPath = require.resolve("tsrs/package.json");
-    const tsrsDir = path.dirname(packageJsonPath);
-    const exe = process.platform === "win32" ? "tsrs.exe" : "tsrs";
-    const candidate = path.join(tsrsDir, "bin", exe);
-    if (fs.existsSync(candidate)) return candidate;
-  } catch {
-    // tsrs is not installed or unsupported on this platform.
+    const tsrsRequire = module.createRequire(packageJsonPath);
+    const { default: getExePath } = tsrsRequire(path.join(tsrsDir, "lib", "getExePath.js"));
+    return getExePath();
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== "ERR_REQUIRE_ESM") throw error;
   }
-  return undefined;
+  // Node versions that cannot require ES modules start the launcher, which adds Node startup
+  // time to every compiler spawn.
+  const exe = process.platform === "win32" ? "tsrs.exe" : "tsrs";
+  const candidate = path.join(tsrsDir, "bin", exe);
+  if (!fs.existsSync(candidate)) {
+    throw new Error(`tsrs compiler not found for ${process.platform}-${process.arch}`);
+  }
+  return candidate;
 }
 
 /**
  * The compiler server executable to use: the explicit path, then the path of the enclosing
  * `withCompilerPath` run, then `CEM_GENERATOR_COMPILER`, then the `tsrs` binary installed with
- * this package. `undefined` falls back to the server bundled with `typescript`.
+ * this package.
  */
-export function resolveCompilerPath(explicit?: string): string | undefined {
+export function resolveCompilerPath(explicit?: string): string {
   const configured = explicit || scopedCompilerPath || process.env.CEM_GENERATOR_COMPILER;
   if (configured) {
     const resolved = path.resolve(configured);
@@ -40,8 +47,7 @@ export function resolveCompilerPath(explicit?: string): string | undefined {
 
 /** Creates a compiler API client that spawns the configured compiler server. */
 export function createCompilerApi(compilerPath?: string): API {
-  const tsserverPath = resolveCompilerPath(compilerPath);
-  return tsserverPath ? new API({ tsserverPath }) : new API();
+  return new API({ tsserverPath: resolveCompilerPath(compilerPath) });
 }
 
 /**

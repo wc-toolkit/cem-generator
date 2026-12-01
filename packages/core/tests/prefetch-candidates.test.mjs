@@ -4,8 +4,8 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
-import { API } from "typescript/sync";
-import * as is from "typescript/ast/is";
+import { API } from "tsrs/sync";
+import * as is from "tsrs/ast/is";
 import { detectClassMembers, generateCem } from "../dist/index.js";
 
 const UNRELATED_CLASSES = 20;

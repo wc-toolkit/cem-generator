@@ -1,8 +1,8 @@
-import * as ts from "typescript/ast";
+import * as ts from "tsrs/ast";
 import { typeAtLocation } from "@wc-toolkit/cem-generator-utils";
-import * as is from "typescript/ast/is";
-import { isStringLiteralType } from "typescript/sync";
-import type { Checker } from "typescript/sync";
+import * as is from "tsrs/ast/is";
+import { isStringLiteralType } from "tsrs/sync";
+import type { Checker } from "tsrs/sync";
 
 /**
  * Finds statically named custom-element registrations in a source file: a tag given as a string

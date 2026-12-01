@@ -1,11 +1,11 @@
-import * as ts from "typescript/ast";
+import * as ts from "tsrs/ast";
 import {
   type API,
   type Checker,
   type CompilerOptions,
   type ParsedCommandLine,
   type Program,
-} from "typescript/sync";
+} from "tsrs/sync";
 import path from "node:path";
 import { createCompilerApi } from "@wc-toolkit/cem-generator-utils";
 

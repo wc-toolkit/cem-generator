@@ -1,4 +1,4 @@
-import * as ts from "typescript/ast";
+import * as ts from "tsrs/ast";
 import {
   getModifiers,
   getJSDocInfo,
@@ -10,8 +10,8 @@ import {
   getLiteralDefaultText,
   typeToText,
 } from "@wc-toolkit/cem-generator-utils";
-import * as is from "typescript/ast/is";
-import type { Checker, Type as TsType } from "typescript/sync";
+import * as is from "tsrs/ast/is";
+import type { Checker, Type as TsType } from "tsrs/sync";
 import type { FileContext, ClassFragment } from "./types.js";
 
 const memberCache = new WeakMap<

@@ -1,6 +1,6 @@
-import * as ts from "typescript/ast";
-import * as is from "typescript/ast/is";
-import type { API, Checker, Type as TsType } from "typescript/sync";
+import * as ts from "tsrs/ast";
+import * as is from "tsrs/ast/is";
+import type { API, Checker, Type as TsType } from "tsrs/sync";
 import { primeTypeAtLocation } from "@wc-toolkit/cem-generator-utils";
 import { primeMethodReturnType } from "./api-members.js";
 

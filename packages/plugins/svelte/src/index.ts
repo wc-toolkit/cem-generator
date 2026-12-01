@@ -1,5 +1,5 @@
 import path from "node:path";
-import * as is from "typescript/ast/is";
+import * as is from "tsrs/ast/is";
 import {
   parseCssMetadata,
   type ClassFragment,

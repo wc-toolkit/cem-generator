@@ -65,9 +65,6 @@ importers:
       inquirer:
         specifier: ^14.2.2
         version: 14.2.2(@types/node@26.4.1)
-      typescript:
-        specifier: 'catalog:'
-        version: 7.1.0-beta
     devDependencies:
       '@types/node':
         specifier: ^26.4.1
@@ -81,9 +78,9 @@ importers:
       postcss:
         specifier: ^8.5.6
         version: 8.5.28
-      typescript:
-        specifier: 'catalog:'
-        version: 7.1.0-beta
+      tsrs:
+        specifier: 7.1.0-beta.tsrs3
+        version: 7.1.0-beta.tsrs3
     devDependencies:
       '@types/node':
         specifier: ^26.4.1
@@ -94,9 +91,6 @@ importers:
       tsrs:
         specifier: 7.1.0-beta.tsrs3
         version: 7.1.0-beta.tsrs3
-      typescript:
-        specifier: 'catalog:'
-        version: 7.1.0-beta
 
   packages/docs:
     dependencies:
@@ -115,9 +109,9 @@ importers:
       '@wc-toolkit/cem-generator-utils':
         specifier: workspace:*
         version: link:../../core-utils
-      typescript:
-        specifier: 'catalog:'
-        version: 7.1.0-beta
+      tsrs:
+        specifier: 7.1.0-beta.tsrs3
+        version: 7.1.0-beta.tsrs3
     devDependencies:
       '@microsoft/fast-element':
         specifier: ^3.0.2
@@ -131,9 +125,9 @@ importers:
       '@wc-toolkit/cem-generator-utils':
         specifier: workspace:*
         version: link:../../core-utils
-      typescript:
-        specifier: 'catalog:'
-        version: 7.1.0-beta
+      tsrs:
+        specifier: 7.1.0-beta.tsrs3
+        version: 7.1.0-beta.tsrs3
     devDependencies:
       lit:
         specifier: ^3.3.3
@@ -147,9 +141,9 @@ importers:
       '@wc-toolkit/cem-generator-utils':
         specifier: workspace:*
         version: link:../../core-utils
-      typescript:
-        specifier: 'catalog:'
-        version: 7.1.0-beta
+      tsrs:
+        specifier: 7.1.0-beta.tsrs3
+        version: 7.1.0-beta.tsrs3
     devDependencies:
       lwc:
         specifier: ^9.5.3
@@ -163,9 +157,9 @@ importers:
       '@wc-toolkit/cem-generator-utils':
         specifier: workspace:*
         version: link:../../core-utils
-      typescript:
-        specifier: 'catalog:'
-        version: 7.1.0-beta
+      tsrs:
+        specifier: 7.1.0-beta.tsrs3
+        version: 7.1.0-beta.tsrs3
     devDependencies:
       preact:
         specifier: ^10.27.2
@@ -182,9 +176,9 @@ importers:
       '@wc-toolkit/cem-generator-utils':
         specifier: workspace:*
         version: link:../../core-utils
-      typescript:
-        specifier: 'catalog:'
-        version: 7.1.0-beta
+      tsrs:
+        specifier: 7.1.0-beta.tsrs3
+        version: 7.1.0-beta.tsrs3
     devDependencies:
       solid-element:
         specifier: ^1.9.0
@@ -201,9 +195,9 @@ importers:
       '@wc-toolkit/cem-generator-utils':
         specifier: workspace:*
         version: link:../../core-utils
-      typescript:
-        specifier: 'catalog:'
-        version: 7.1.0-beta
+      tsrs:
+        specifier: 7.1.0-beta.tsrs3
+        version: 7.1.0-beta.tsrs3
 
   packages/plugins/svelte:
     dependencies:
@@ -213,9 +207,9 @@ importers:
       '@wc-toolkit/cem-generator-utils':
         specifier: workspace:*
         version: link:../../core-utils
-      typescript:
-        specifier: 'catalog:'
-        version: 7.1.0-beta
+      tsrs:
+        specifier: 7.1.0-beta.tsrs3
+        version: 7.1.0-beta.tsrs3
     devDependencies:
       svelte:
         specifier: ^5.0.0
@@ -229,9 +223,9 @@ importers:
       '@wc-toolkit/cem-generator-utils':
         specifier: workspace:*
         version: link:../../core-utils
-      typescript:
-        specifier: 'catalog:'
-        version: 7.1.0-beta
+      tsrs:
+        specifier: 7.1.0-beta.tsrs3
+        version: 7.1.0-beta.tsrs3
     devDependencies:
       vue:
         specifier: ^3.5.0

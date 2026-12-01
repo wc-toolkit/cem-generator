@@ -1,9 +1,13 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import * as is from "typescript/ast/is";
-import { API } from "typescript/sync";
-import { parseCemClassTags, parseCemMemberTags, getNodeTypeText } from "../src/index.ts";
+import * as is from "tsrs/ast/is";
+import {
+  createCompilerApi,
+  parseCemClassTags,
+  parseCemMemberTags,
+  getNodeTypeText,
+} from "../src/index.ts";
 
 const source = `
 /**
@@ -25,7 +29,7 @@ const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "cem-core-utils-demo-"));
 const fileName = path.join(tempDir, "demo-input.ts");
 fs.writeFileSync(fileName, source);
 
-const api = new API();
+const api = createCompilerApi();
 try {
   const program = api.createProgram([fileName], { target: 9, module: 7, lib: ["lib.es2022.d.ts"] });
   const checker = program.getProject().checker;

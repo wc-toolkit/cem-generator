@@ -71,11 +71,10 @@ test("resolveInheritedCollection omits inherited names from class metadata + con
 });
 
 test("parseCemClassTags exposes omitInherited from JSDoc tags", async () => {
-  const { parseCemClassTags } = await import("@wc-toolkit/cem-generator-utils");
-  const { API } = await import("typescript/sync");
-  const ts = await import("typescript/ast");
-  const is = await import("typescript/ast/is");
-  const api = new API();
+  const { createCompilerApi, parseCemClassTags } = await import("@wc-toolkit/cem-generator-utils");
+  const ts = await import("tsrs/ast");
+  const is = await import("tsrs/ast/is");
+  const api = createCompilerApi();
   const source = api.createSourceFile(
     "fixture.ts",
     `/**

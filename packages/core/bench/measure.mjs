@@ -19,7 +19,15 @@ if (!tsConfigPath) throw new Error("BENCH_FIXTURE must point at a fixture tsconf
 
 const { generateCem } = await import(pathToFileURL(entry).href);
 const require = createRequire(entry);
-const typescript = require(require.resolve("typescript/package.json")).version;
+const compilerPackage = ["tsrs", "typescript"].find((name) => {
+  try {
+    require.resolve(`${name}/package.json`);
+    return true;
+  } catch {
+    return false;
+  }
+});
+const typescript = require(require.resolve(`${compilerPackage}/package.json`)).version;
 
 function median(values) {
   const sorted = [...values].sort((a, b) => a - b);

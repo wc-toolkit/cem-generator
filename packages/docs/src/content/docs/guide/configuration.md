@@ -112,7 +112,7 @@ const manifest = generateCem({
 | `exclude`        | `string[]`                          | `undefined`                                          | Glob patterns removing files from analysis. Exclude wins over include.                       |
 | `typeParsing`    | `"none" \| "public" \| "all"`       | `"public"`                                           | Whether to expand parsed types for no APIs, public instance APIs, or all APIs.               |
 | `validation`     | `ManifestValidationOptions`         | `{ invariants: "error", exportTypes: "off" }`        | Validate generated manifest invariants and public type exports.                              |
-| `compilerPath`   | `string`                            | `tsrs` (falls back to the TypeScript bundled server) | Compiler server executable override. See below.                                              |
+| `compilerPath`   | `string`                            | `tsrs` (bundled with the package)                    | Compiler server executable override. See below.                                              |
 
 `filePath` is a CLI config option and is not passed to `generateCem()`. It
 controls where `cem generate` writes the returned manifest. Use `--output` to
@@ -120,16 +120,15 @@ override it for one invocation.
 
 ## Choosing a compiler
 
-The generator talks to a TypeScript 7.1 compiler server over its `--api` protocol. By default it
-starts the [`tsrs`](https://github.com/oxc-project/tsrs) Rust port of the compiler. If `tsrs` is not
-installed or unsupported on the current platform, it falls back to the server bundled with the
-`typescript` package.
+The generator talks to a TypeScript 7.1 compiler server over its `--api` protocol. It uses the
+[`tsrs`](https://github.com/oxc-project/tsrs) Rust port of the compiler, which is installed with the
+package. Generation fails with an error if `tsrs` is not available on the current platform.
 
 You can override the default with the `compilerPath` option, the `--compiler` CLI flag, or the
 `CEM_GENERATOR_COMPILER` environment variable. Precedence is: option, then environment variable,
-then `withCompilerPath` scope, then the default `tsrs` binary, then the bundled server. The path is
-resolved from the working directory (the bundler plugin resolves it from the project root), and
-generation fails with a clear error if the file does not exist.
+then `withCompilerPath` scope, then the bundled `tsrs` binary. The path is resolved from the working
+directory (the bundler plugin resolves it from the project root), and generation fails with a clear
+error if the file does not exist.
 
 ```ts
 generateCem({ compilerPath: "node_modules/@tsrs/darwin-arm64/tsrs" });

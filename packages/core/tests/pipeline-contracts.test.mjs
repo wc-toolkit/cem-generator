@@ -5,9 +5,9 @@ import { fileURLToPath } from "node:url";
 
 import { generateCem } from "../dist/pipeline.js";
 import { validateGeneratedManifest } from "../dist/validation.js";
-import * as ts from "typescript/ast";
-import { API } from "typescript/sync";
-import * as is from "typescript/ast/is";
+import * as ts from "tsrs/ast";
+import { createCompilerApi } from "@wc-toolkit/cem-generator-utils";
+import * as is from "tsrs/ast/is";
 import { getParsedTypeText } from "../../core-utils/dist/index.js";
 import { createProgramFromTsConfig } from "../dist/program.js";
 import { detectClassMembers } from "../dist/api-members.js";
@@ -312,7 +312,7 @@ test("exported-type validation can be disabled", () => {
 
 test("parsed type expansion remains bounded for recursive types", () => {
   const fixturePath = path.resolve(__dirname, "fixtures/large-type.ts");
-  const api = new API();
+  const api = createCompilerApi();
   try {
     const program = api.createProgram([fixturePath], { strict: true, skipLibCheck: true });
     const sourceFile = program.getSourceFile(fixturePath);

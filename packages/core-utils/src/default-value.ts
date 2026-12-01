@@ -1,9 +1,9 @@
-import * as ts from "typescript/ast";
+import * as ts from "tsrs/ast";
 import { typeAtLocation } from "./type-parser.js";
 import { primaryDeclaration } from "./node-utils.js";
-import { NumberLiteralType, StringLiteralType, SymbolFlags, TypeFlags } from "typescript/sync";
-import * as is from "typescript/ast/is";
-import type { Checker, Symbol as TsSymbol } from "typescript/sync";
+import { NumberLiteralType, StringLiteralType, SymbolFlags, TypeFlags } from "tsrs/sync";
+import * as is from "tsrs/ast/is";
+import type { Checker, Symbol as TsSymbol } from "tsrs/sync";
 
 /**
  * Returns source text for defaults that can be stated exactly in a manifest.

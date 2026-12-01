@@ -1,6 +1,6 @@
-import * as ts from "typescript/ast";
-import * as is from "typescript/ast/is";
-import type { API, Checker, CompilerOptions } from "typescript/sync";
+import * as ts from "tsrs/ast";
+import * as is from "tsrs/ast/is";
+import type { API, Checker, CompilerOptions } from "tsrs/sync";
 import path from "node:path";
 import fs from "node:fs";
 import {

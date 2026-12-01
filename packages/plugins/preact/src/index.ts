@@ -1,4 +1,4 @@
-import * as ts from "typescript/ast";
+import * as ts from "tsrs/ast";
 import {
   symbolDeclarations,
   primaryDeclaration,
@@ -9,9 +9,9 @@ import {
   parseCemClassTags,
   typeAtLocation,
 } from "@wc-toolkit/cem-generator-utils";
-import { SymbolFlags } from "typescript/sync";
-import * as is from "typescript/ast/is";
-import type { Symbol as TsSymbol } from "typescript/sync";
+import { SymbolFlags } from "tsrs/sync";
+import * as is from "tsrs/ast/is";
+import type { Symbol as TsSymbol } from "tsrs/sync";
 import {
   type ClassFragment,
   type DetectorPlugin,

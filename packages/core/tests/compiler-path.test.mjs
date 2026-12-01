@@ -13,24 +13,13 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const fixturesTsConfig = path.resolve(__dirname, "fixtures/tsconfig.json");
 const require = createRequire(import.meta.url);
 
-function bundledCompiler() {
-  const typescriptRequire = createRequire(require.resolve("typescript/package.json"));
-  const packageJson = typescriptRequire.resolve(
-    `@typescript/typescript-${process.platform}-${process.arch}/package.json`,
+function tsrsBinary() {
+  const packageJsonPath = require.resolve("tsrs/package.json");
+  const tsrsRequire = createRequire(packageJsonPath);
+  const { default: getExePath } = tsrsRequire(
+    path.join(path.dirname(packageJsonPath), "lib", "getExePath.js"),
   );
-  return path.join(path.dirname(packageJson), "lib", "tsc");
-}
-
-function tsrsCompiler() {
-  const previous = process.env.CEM_GENERATOR_COMPILER;
-  delete process.env.CEM_GENERATOR_COMPILER;
-  try {
-    const resolved = resolveCompilerPath();
-    if (!resolved || !resolved.includes(`${path.sep}tsrs${path.sep}`)) return undefined;
-    return resolved;
-  } finally {
-    if (previous !== undefined) process.env.CEM_GENERATOR_COMPILER = previous;
-  }
+  return getExePath();
 }
 
 /** A compiler that records each launch, then execs the given real compiler. */
@@ -57,29 +46,24 @@ test("a missing compiler executable fails with a clear message", () => {
   );
 });
 
-test(
-  "the default compiler is tsrs when it is installed",
-  { ...posixOnly, skip: !tsrsCompiler() && "tsrs is not installed" },
-  () => {
-    const tsrs = tsrsCompiler();
-    assert.ok(tsrs);
-    assert.ok(fs.existsSync(tsrs));
-    const include = ["standard-tags-element.js"];
-    const expected = generateCem({ tsConfigPath: fixturesTsConfig, include });
-    const actual = generateCem({
-      tsConfigPath: fixturesTsConfig,
-      include,
-      compilerPath: bundledCompiler(),
-    });
-    assert.deepEqual(actual, expected);
-  },
-);
+test("the default compiler is the native tsrs binary, not the Node launcher", posixOnly, () => {
+  assert.equal(resolveCompilerPath(), tsrsBinary());
+  assert.ok(!resolveCompilerPath().endsWith(path.join("bin", "tsrs")));
+  const include = ["standard-tags-element.js"];
+  const expected = generateCem({ tsConfigPath: fixturesTsConfig, include });
+  const actual = generateCem({
+    tsConfigPath: fixturesTsConfig,
+    include,
+    compilerPath: tsrsBinary(),
+  });
+  assert.deepEqual(actual, expected);
+});
 
 test(
   "compilerPath selects an override compiler and does not change the manifest",
   posixOnly,
   () => {
-    const compiler = createRecordingCompiler(bundledCompiler());
+    const compiler = createRecordingCompiler(tsrsBinary());
     try {
       const include = ["standard-tags-element.js"];
       const expected = generateCem({ tsConfigPath: fixturesTsConfig, include });
@@ -101,7 +85,7 @@ test(
   "CEM_GENERATOR_COMPILER selects an override compiler when no option is given",
   posixOnly,
   () => {
-    const compiler = createRecordingCompiler(bundledCompiler());
+    const compiler = createRecordingCompiler(tsrsBinary());
     const previous = process.env.CEM_GENERATOR_COMPILER;
     process.env.CEM_GENERATOR_COMPILER = compiler.script;
     try {
@@ -116,7 +100,7 @@ test(
 );
 
 test("compilerPath takes precedence over CEM_GENERATOR_COMPILER", posixOnly, () => {
-  const compiler = createRecordingCompiler(bundledCompiler());
+  const compiler = createRecordingCompiler(tsrsBinary());
   const previous = process.env.CEM_GENERATOR_COMPILER;
   process.env.CEM_GENERATOR_COMPILER = "/nonexistent/compiler";
   try {
@@ -134,7 +118,7 @@ test("compilerPath takes precedence over CEM_GENERATOR_COMPILER", posixOnly, () 
 });
 
 test("helpers that parse documentation snippets use the same compiler", posixOnly, () => {
-  const compiler = createRecordingCompiler(bundledCompiler());
+  const compiler = createRecordingCompiler(tsrsBinary());
   try {
     const manifest = generateCem({
       tsConfigPath: fixturesTsConfig,
@@ -150,7 +134,7 @@ test("helpers that parse documentation snippets use the same compiler", posixOnl
 });
 
 test("createProgramFromTsConfig accepts a compiler path", posixOnly, () => {
-  const compiler = createRecordingCompiler(bundledCompiler());
+  const compiler = createRecordingCompiler(tsrsBinary());
   try {
     const result = createProgramFromTsConfig({
       tsConfigPath: fixturesTsConfig,

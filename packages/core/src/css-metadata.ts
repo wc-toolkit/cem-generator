@@ -1,4 +1,4 @@
-import * as is from "typescript/ast/is";
+import * as is from "tsrs/ast/is";
 import postcss, {
   type AtRule,
   type Comment,

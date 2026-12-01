@@ -1,7 +1,7 @@
-import * as ts from "typescript/ast";
+import * as ts from "tsrs/ast";
 import { symbolDeclarationPaths, symbolDeclarations } from "@wc-toolkit/cem-generator-utils";
-import { SymbolFlags } from "typescript/sync";
-import type { Checker, Program, Symbol as TsSymbol } from "typescript/sync";
+import { SymbolFlags } from "tsrs/sync";
+import type { Checker, Program, Symbol as TsSymbol } from "tsrs/sync";
 import type { Package as CemPackage } from "custom-elements-manifest/schema";
 import type { ClassFragment, InternalManifest } from "./types.js";
 

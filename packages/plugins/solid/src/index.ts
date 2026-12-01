@@ -1,4 +1,4 @@
-import * as ts from "typescript/ast";
+import * as ts from "tsrs/ast";
 import {
   getModifiers,
   primaryDeclaration,
@@ -9,7 +9,7 @@ import {
   getLiteralDefaultText,
   typeAtLocation,
 } from "@wc-toolkit/cem-generator-utils";
-import * as is from "typescript/ast/is";
+import * as is from "tsrs/ast/is";
 import {
   type ClassFragment,
   type DetectorPlugin,

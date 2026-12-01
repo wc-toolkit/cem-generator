@@ -1,5 +1,5 @@
-import * as ts from "typescript/ast";
-import { SymbolFlags } from "typescript/sync";
+import * as ts from "tsrs/ast";
+import { SymbolFlags } from "tsrs/sync";
 import {
   getModifiers,
   getJSDocInfo,
@@ -7,8 +7,8 @@ import {
   resolveMeaningfulParsedTypeFromText,
   parseCemClassTags,
 } from "@wc-toolkit/cem-generator-utils";
-import * as is from "typescript/ast/is";
-import type { Checker } from "typescript/sync";
+import * as is from "tsrs/ast/is";
+import type { Checker } from "tsrs/sync";
 import type { DetectorPlugin, FileContext, ManifestFragment, ClassFragment } from "./types.js";
 import { detectClassMembers } from "./api-members.js";
 import { detectClassEvents, mergeClassEvents } from "./api-events.js";

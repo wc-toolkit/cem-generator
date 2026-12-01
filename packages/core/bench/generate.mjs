@@ -7,7 +7,7 @@ import { performance } from "node:perf_hooks";
 import { generateCem } from "../dist/index.js";
 
 const require = createRequire(import.meta.url);
-const tsVersion = require("typescript/package.json").version;
+const tsVersion = require("tsrs/package.json").version;
 
 const sizes = (process.env.BENCH_SIZES ?? "50,200,500").split(",").map(Number);
 const iterations = Number(process.env.BENCH_ITERATIONS ?? 5);

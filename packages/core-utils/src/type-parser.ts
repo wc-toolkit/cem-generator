@@ -1,4 +1,4 @@
-import * as ts from "typescript/ast";
+import * as ts from "tsrs/ast";
 import {
   hasDeclarationOfKind,
   hasLibraryDeclaration,
@@ -15,9 +15,9 @@ import {
   TypeFlags,
   TypeFormatFlags,
   TypeReference,
-} from "typescript/sync";
-import * as is from "typescript/ast/is";
-import type { Checker, Type as TsType } from "typescript/sync";
+} from "tsrs/sync";
+import * as is from "tsrs/ast/is";
+import type { Checker, Type as TsType } from "tsrs/sync";
 
 const typeLookupCache = new WeakMap<ts.SourceFile, TypeLookup>();
 const nodeTypeTextCache = new WeakMap<ts.Node, WeakMap<Checker, string | undefined>>();

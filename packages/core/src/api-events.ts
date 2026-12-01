@@ -1,7 +1,7 @@
-import * as ts from "typescript/ast";
-import { SymbolFlags } from "typescript/sync";
-import * as is from "typescript/ast/is";
-import type { Checker } from "typescript/sync";
+import * as ts from "tsrs/ast";
+import { SymbolFlags } from "tsrs/sync";
+import * as is from "tsrs/ast/is";
+import type { Checker } from "tsrs/sync";
 import type { ClassFragment, FileContext } from "./types.js";
 import { getNodeTypeText, symbolDeclarations } from "@wc-toolkit/cem-generator-utils";
 

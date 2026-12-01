@@ -1,6 +1,6 @@
-import * as ts from "typescript/ast";
-import * as is from "typescript/ast/is";
-import type { Checker, Program } from "typescript/sync";
+import * as ts from "tsrs/ast";
+import * as is from "tsrs/ast/is";
+import type { Checker, Program } from "tsrs/sync";
 import type { Package as CemPackage } from "custom-elements-manifest/schema";
 
 export type TypeParsingMode = "none" | "public" | "all";

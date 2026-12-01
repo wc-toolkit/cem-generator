@@ -1,4 +1,4 @@
-import * as ts from "typescript/ast";
+import * as ts from "tsrs/ast";
 import {
   getModifiers,
   getDecorators,
@@ -7,7 +7,7 @@ import {
   getParsedTypeText,
   parseCemClassTags,
 } from "@wc-toolkit/cem-generator-utils";
-import * as is from "typescript/ast/is";
+import * as is from "tsrs/ast/is";
 import {
   detectClassMembers,
   type ClassFragment,

@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
-import * as ts from "typescript/ast";
+import * as ts from "tsrs/ast";
 import {
   symbolDeclarations,
   getModifiers,
@@ -10,9 +10,9 @@ import {
   parseCemClassTags,
   resolveMeaningfulParsedTypeFromText,
 } from "@wc-toolkit/cem-generator-utils";
-import { SymbolFlags } from "typescript/sync";
-import * as is from "typescript/ast/is";
-import type { Checker } from "typescript/sync";
+import { SymbolFlags } from "tsrs/sync";
+import * as is from "tsrs/ast/is";
+import type { Checker } from "tsrs/sync";
 import {
   detectClassEvents,
   detectClassMembers,
