@@ -28,7 +28,8 @@
     "provenance": true
   },
   "scripts": {
-    "demo": "tsx demo/run.ts"
+    "demo": "tsx demo/run.ts",
+    "test": "node --test tests/*.test.mjs"
   },
   "dependencies": {
     "typescript": "catalog:"
