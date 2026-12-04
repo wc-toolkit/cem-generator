@@ -551,7 +551,15 @@ test("cross-file hooks receive the run's program context, matching the per-file 
   for (const hook of ["afterAllFiles", "afterManifest", "afterGenerate"]) {
     assert.ok(seen[hook], `${hook} received a context`);
     assert.equal(seen[hook].checker, fileChecker, `${hook} checker is the run's checker`);
-    assert.equal(seen[hook].typescript.SyntaxKind, ts.SyntaxKind, `${hook} typescript is the generator's`);
-    assert.equal(typeof seen[hook].program.getProject, "function", `${hook} program is the run's program`);
+    assert.equal(
+      seen[hook].typescript.SyntaxKind,
+      ts.SyntaxKind,
+      `${hook} typescript is the generator's`,
+    );
+    assert.equal(
+      typeof seen[hook].program.getProject,
+      "function",
+      `${hook} program is the run's program`,
+    );
   }
 });

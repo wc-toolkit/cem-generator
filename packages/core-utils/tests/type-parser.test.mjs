@@ -33,9 +33,7 @@ function parsedMembers(run) {
     });
     const checker = program.getProject().checker;
     const sourceFile = program.getSourceFile(fileName);
-    const classNode = sourceFile.statements.find((statement) =>
-      is.isClassDeclaration(statement),
-    );
+    const classNode = sourceFile.statements.find((statement) => is.isClassDeclaration(statement));
     const members = new Map(
       classNode.members
         .filter((member) => is.isPropertyDeclaration(member))

@@ -52,8 +52,8 @@ Every hook after `onFile` receives a `ProgramContext` as its second argument. It
 ```ts
 interface ProgramContext {
   typescript: TypeScriptApi; // the same API as FileContext.typescript
-  program: Program;          // the run's TypeScript program, from typescript/sync
-  checker: Checker;          // the same checker as FileContext.checker
+  program: Program; // the run's TypeScript program, from typescript/sync
+  checker: Checker; // the same checker as FileContext.checker
 }
 ```
 

@@ -102,17 +102,17 @@ const manifest = generateCem({
 
 ### Option Reference
 
-| Option           | Type                                | Default                                              | Description                                                                                  |
-| ---------------- | ----------------------------------- | ---------------------------------------------------- | -------------------------------------------------------------------------------------------- |
-| `tsConfigPath`   | `string`                            | `"./tsconfig.json"`                                  | Path to TypeScript config. Program created from this config.                                 |
-| `plugins`        | `Plugin[]`                          | `[]`                                                 | Additional detector/annotator plugins. Vanilla detector always runs.                         |
-| `conflictPolicy` | `"throw" \| "last-wins"`            | `"last-wins"`                                        | How to resolve when multiple detectors produce different values for same class field.        |
-| `inheritance`    | `false \| InheritancePluginOptions` | `{}`                                                 | Built-in inheritance materialization. Set `false` to disable.                                |
-| `include`        | `string[]`                          | `undefined`                                          | Glob patterns limiting analyzed files. Omit for all non-declaration, non-node_modules files. |
-| `exclude`        | `string[]`                          | `undefined`                                          | Glob patterns removing files from analysis. Exclude wins over include.                       |
-| `typeParsing`    | `"none" \| "public" \| "all"`       | `"public"`                                           | Whether to expand parsed types for no APIs, public instance APIs, or all APIs.               |
-| `validation`     | `ManifestValidationOptions`         | `{ invariants: "error", exportTypes: "off" }`        | Validate generated manifest invariants and public type exports.                              |
-| `compilerPath`   | `string`                            | `tsrs` (bundled with the package)                    | Compiler server executable override. See below.                                              |
+| Option           | Type                                | Default                                       | Description                                                                                  |
+| ---------------- | ----------------------------------- | --------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| `tsConfigPath`   | `string`                            | `"./tsconfig.json"`                           | Path to TypeScript config. Program created from this config.                                 |
+| `plugins`        | `Plugin[]`                          | `[]`                                          | Additional detector/annotator plugins. Vanilla detector always runs.                         |
+| `conflictPolicy` | `"throw" \| "last-wins"`            | `"last-wins"`                                 | How to resolve when multiple detectors produce different values for same class field.        |
+| `inheritance`    | `false \| InheritancePluginOptions` | `{}`                                          | Built-in inheritance materialization. Set `false` to disable.                                |
+| `include`        | `string[]`                          | `undefined`                                   | Glob patterns limiting analyzed files. Omit for all non-declaration, non-node_modules files. |
+| `exclude`        | `string[]`                          | `undefined`                                   | Glob patterns removing files from analysis. Exclude wins over include.                       |
+| `typeParsing`    | `"none" \| "public" \| "all"`       | `"public"`                                    | Whether to expand parsed types for no APIs, public instance APIs, or all APIs.               |
+| `validation`     | `ManifestValidationOptions`         | `{ invariants: "error", exportTypes: "off" }` | Validate generated manifest invariants and public type exports.                              |
+| `compilerPath`   | `string`                            | `tsrs` (bundled with the package)             | Compiler server executable override. See below.                                              |
 
 `filePath` is a CLI config option and is not passed to `generateCem()`. It
 controls where `cem generate` writes the returned manifest. Use `--output` to

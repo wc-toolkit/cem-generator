@@ -46,9 +46,7 @@ function withClassNode(run) {
     const checker = program.getProject().checker;
     const sourceFile = program.getSourceFile(fileName);
     assert.ok(sourceFile, "the input file is part of the program");
-    const classNode = sourceFile.statements.find((statement) =>
-      is.isClassDeclaration(statement),
-    );
+    const classNode = sourceFile.statements.find((statement) => is.isClassDeclaration(statement));
     assert.ok(classNode, "the input declares a class");
     return run({ classNode, checker });
   } finally {
