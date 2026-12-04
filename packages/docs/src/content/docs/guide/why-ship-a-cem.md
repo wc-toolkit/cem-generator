@@ -2,6 +2,7 @@
 title: Why Ship a CEM?
 description: Why a Custom Elements Manifest is one of the most useful things a web component library can publish alongside its components.
 ---
+
 Besides your components, the **Custom Elements Manifest (CEM)** is the most important thing you can ship in a web component library. It is a standardized JSON file that describes every custom element in your package: tag names, attributes, properties, methods, events, slots, CSS parts, CSS custom properties, and more.
 
 Shipping that file means your consumers, and the tools they use, no longer have to guess how your components work by reading source or trial and error.
@@ -51,10 +52,10 @@ A manifest is most useful when consumers can find it. Two practices help:
 1. **Publish the file** in your npm package, not just in your repository.
 2. **Reference it from `package.json`** with the `customElements` field so tools can locate it automatically:
    ```json
-    {
-      "name": "@acme/components",
-      "customElements": "dist/custom-elements.json"
-    }
+   {
+     "name": "@acme/components",
+     "customElements": "dist/custom-elements.json"
+   }
    ```
 
 Generate the manifest as part of your build so it never falls behind the source.
