@@ -22,7 +22,7 @@ Because the format is a shared standard, any tool that understands the schema ca
 
 ### Documentation
 
-A CEM can power API reference pages that are always in sync with the code. Adobe's [Spectrum Web Components](https://opensource.adobe.com/spectrum-web-components/components/badge/api/) documentation is an example of API docs generated from component metadata rather than written by hand.
+A CEM can power API reference pages that are always in sync with the code. [Web Awesome's](https://webawesome.com/docs/components/button/#api) documentation is an example of API docs generated from component metadata rather than written by hand.
 
 You can generate a [changelog](https://wc-toolkit.com/adoption/changelog/) that detects added, removed, and breaking changes between versions and a [lazy loader](https://wc-toolkit.com/adoption/lazy-loader/) that generates one entry point for on-demand loading.
 
