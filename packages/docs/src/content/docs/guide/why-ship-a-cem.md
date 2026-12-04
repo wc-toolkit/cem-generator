@@ -34,7 +34,7 @@ Editors can read the manifest to offer autocomplete, hover documentation, and at
 
 Teams rarely use a library in only one framework. Your React team, Vue team, and Svelte team may each need something different. When your library ships a CEM, those teams can generate their own framework wrappers or type definitions without waiting for you to build and publish them.
 
-You can generate and wrappers ([React,](https://wc-toolkit.com/integrations/react/) [Angular](https://wc-toolkit.com/integrations/angular/), or [Blazor](https://wc-toolkit.com/integrations/dotnet/)), types ([Vue.js](https://wc-toolkit.com/integrations/vuejs/), [Svelte](https://wc-toolkit.com/integrations/svelte/), or [JSX](https://wc-toolkit.com/integrations/jsx/)), or helpers ([ASP.NET Tag Helpers](https://wc-toolkit.com/integrations/dotnet/)) with your library, or teams can create them locally. Either way, the CEM is the tool to help automate these integrations.
+You can generate and ship wrappers ([React,](https://wc-toolkit.com/integrations/react/) [Angular](https://wc-toolkit.com/integrations/angular/), or [Blazor](https://wc-toolkit.com/integrations/dotnet/)), types ([Vue.js](https://wc-toolkit.com/integrations/vuejs/), [Svelte](https://wc-toolkit.com/integrations/svelte/), or [JSX](https://wc-toolkit.com/integrations/jsx/)), or helpers ([ASP.NET Tag Helpers](https://wc-toolkit.com/integrations/dotnet/)) with your library, or teams can create them locally. Either way, the CEM is the tool to help automate these integrations.
 
 ### Stories
 
