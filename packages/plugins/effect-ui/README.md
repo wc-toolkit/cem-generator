@@ -22,11 +22,10 @@ export const tourFormElement = BrowserHost.defineElement("unit-tour-form", TourF
 - **Declaration name** comes from the component's `name` option. Its JSDoc becomes the description.
 - **Members** are the keys of the `props` option and the `attributes` map. Types come from the component's `props` Schema, or from the default value when no Schema is available.
 - **Attributes** come from the `attributes` map. Names are kebab-cased (`unitId` → `unit-id`).
-- **Events** come from a `UiSchema.TaggedEnum` passed as `events`. Each tag becomes an event named by its lowercased tag, and its `detail` type includes `_tag` along with the payload fields.
-- **Definitions** are followed through `.make(...)` and through identifiers, including across files.
+- **Events** come from the `events` option, read from `UiSchema.TaggedEnum`, `Schema.Union([...])`, `Schema.TaggedStruct`, or `Schema.Struct` with a `_tag` literal. Each tag becomes an event named by its lowercased tag, and its `detail` type includes `_tag` along with the payload fields.
+- **Definitions** are followed through `.make(...)`, `Component.define`, and through identifiers, including across files.
 
 ## Limits
 
-- `Schema` types are mapped for primitives, literals, `NullOr`, `Array`, `Union`, and `Struct`. Anything else becomes `unknown`.
-- Events are only read from `UiSchema.TaggedEnum`. Other event declarations are skipped.
+- `Schema` types are mapped for `String`, `Number`, `Boolean`, `BigInt`, `Null`, `Undefined`, `Unknown`, `Literal`, `Literals`, `NullOr`, `UndefinedOr`, `optional`, `optionalKey`, `Array`, `Union`, `Struct`, and `TaggedStruct`. Anything else becomes `unknown`.
 - `Html.customElement` consumers are not published elements and are ignored.
