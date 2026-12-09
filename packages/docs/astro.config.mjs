@@ -91,6 +91,7 @@ export default defineConfig({
             { label: "Svelte Plugin", link: "/plugins/svelte/" },
             { label: "LWC Plugin", link: "/plugins/lwc/" },
             { label: "Stencil Plugin", link: "/plugins/stencil/" },
+            { label: "Effect UI Plugin", link: "/plugins/effect-ui/" },
           ],
         },
       ],

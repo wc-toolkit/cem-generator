@@ -54,6 +54,7 @@ depend directly on one another. Cross-plugin enrichment belongs in annotators.
 - [Svelte Plugin](/plugins/svelte/) — Detects Svelte components compiled as custom elements.
 - [LWC Plugin](/plugins/lwc/) — Detects Lightning Web Components, `@api` properties, events, and slots.
 - [Stencil Plugin](/plugins/stencil/) — Detects Stencil components, props, and events.
+- [Effect UI Plugin](/plugins/effect-ui/) — Detects Effect UI components published with `BrowserHost.defineElement`, including their props, attributes, and events.
 
 ## Build Integrations
 

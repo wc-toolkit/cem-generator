@@ -1,0 +1,43 @@
+{
+  "name": "@wc-toolkit/cem-generator-effect-ui",
+  "version": "0.1.0",
+  "description": "Effect UI detector plugin for generating Custom Elements Manifests.",
+  "keywords": [
+    "custom-elements",
+    "custom-elements-manifest",
+    "effect",
+    "effect-ui",
+    "web-components"
+  ],
+  "homepage": "https://cem-generator.wc-toolkit.com/plugins/effect-ui/",
+  "bugs": {
+    "url": "https://github.com/wc-toolkit/cem-generator/issues"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/wc-toolkit/cem-generator.git",
+    "directory": "packages/plugins/effect-ui"
+  },
+  "files": [
+    "dist"
+  ],
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "scripts": {
+    "test": "node --test tests/*.test.mjs"
+  },
+  "dependencies": {
+    "@wc-toolkit/cem-generator": "workspace:*",
+    "@wc-toolkit/cem-generator-utils": "workspace:*",
+    "typescript": "catalog:"
+  },
+  "devDependencies": {
+    "effect": "4.2.1"
+  }
+}

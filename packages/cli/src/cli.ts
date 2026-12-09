@@ -26,6 +26,11 @@ const PLUGIN_CHOICES = [
   { name: "solid", packageName: "@wc-toolkit/cem-generator-solid", factory: "solidPlugin" },
   { name: "svelte", packageName: "@wc-toolkit/cem-generator-svelte", factory: "sveltePlugin" },
   { name: "lwc", packageName: "@wc-toolkit/cem-generator-lwc", factory: "lwcPlugin" },
+  {
+    name: "effect-ui",
+    packageName: "@wc-toolkit/cem-generator-effect-ui",
+    factory: "effectUiPlugin",
+  },
 ] as const;
 
 const LIBRARY_CHOICES = [{ name: "nothing" }, ...PLUGIN_CHOICES] as const;
@@ -200,7 +205,7 @@ program
   .option("--output <path>", "Generated code file path", "./generate-cem.ts")
   .option(
     "--plugin <names...>",
-    "Parser plugins to include (lit, fast, stencil, preact, vue, solid, svelte)",
+    "Parser plugins to include (lit, fast, stencil, preact, vue, solid, svelte, effect-ui)",
   )
   .option("--install", "Install selected plugin packages")
   .option("--yes", "Create a config without prompting for plugins")
