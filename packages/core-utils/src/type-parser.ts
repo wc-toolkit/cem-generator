@@ -228,7 +228,19 @@ function formatType(
     return safeTypeToString(type, checker);
   }
   state.visited.add(type);
+  try {
+    return formatTypeContents(type, checker, state, depth);
+  } finally {
+    state.visited.delete(type);
+  }
+}
 
+function formatTypeContents(
+  type: ts.Type,
+  checker: ts.TypeChecker,
+  state: FormatState,
+  depth: number,
+): string {
   if (type.isUnion()) {
     const parts = type.types.map((t) => formatType(t, checker, state, depth + 1));
     return normalizeUnionParts(parts).join(" | ");
@@ -240,10 +252,15 @@ function formatType(
 
   if (type.flags & ts.TypeFlags.StringLiteral) {
     const value = (type as ts.LiteralType).value as string;
-    return `'${value}'`;
+    return formatStringLiteral(value);
   }
 
-  if (type.flags & ts.TypeFlags.NumberLiteral || type.flags & ts.TypeFlags.BigIntLiteral) {
+  if (type.flags & ts.TypeFlags.BigIntLiteral) {
+    const value = (type as ts.LiteralType).value as ts.PseudoBigInt;
+    return `${value.negative ? "-" : ""}${value.base10Value}n`;
+  }
+
+  if (type.flags & ts.TypeFlags.NumberLiteral) {
     return String((type as ts.LiteralType).value);
   }
 
@@ -281,8 +298,9 @@ function formatType(
     if (props.length > 0) {
       const members = props.slice(0, MAX_EXPANDED_TYPE_PROPERTIES).map((prop) => {
         const decl = prop.valueDeclaration ?? prop.getDeclarations()?.[0];
-        if (!decl) return `${prop.name}: unknown`;
-        const propType = checker.getTypeOfSymbolAtLocation(prop, decl);
+        const propType = decl
+          ? checker.getTypeOfSymbolAtLocation(prop, decl)
+          : checker.getTypeOfSymbol(prop);
         const optional = (prop.flags & ts.SymbolFlags.Optional) !== 0 ? "?" : "";
         state.remaining -= prop.name.length + 8;
         return `${prop.name}${optional}: ${formatType(propType, checker, state, depth + 1)}`;
@@ -352,16 +370,40 @@ function normalizeUnionParts(parts: string[]): string[] {
   return ordered;
 }
 
+const STRING_LITERAL_ESCAPES: Record<string, string> = {
+  "\\": "\\\\",
+  "'": "\\'",
+  "\n": "\\n",
+  "\r": "\\r",
+  "\u2028": "\\u2028",
+  "\u2029": "\\u2029",
+};
+
+/** A single-quoted string literal type whose value is preserved exactly. */
+function formatStringLiteral(value: string): string {
+  return `'${value.replace(/[\\'\n\r\u2028\u2029]/g, (char) => STRING_LITERAL_ESCAPES[char])}'`;
+}
+
 function splitUnion(text: string): string[] {
   const out: string[] = [];
   let current = "";
-  let inSingle = false;
-  let inDouble = false;
+  let quote: string | undefined;
   for (let i = 0; i < text.length; i += 1) {
     const ch = text[i];
-    if (ch === "'" && !inDouble && text[i - 1] !== "\\") inSingle = !inSingle;
-    if (ch === '"' && !inSingle && text[i - 1] !== "\\") inDouble = !inDouble;
-    if (ch === "|" && !inSingle && !inDouble) {
+    if (quote) {
+      current += ch;
+      if (ch === "\\" && i + 1 < text.length) {
+        i += 1;
+        current += text[i];
+      } else if (ch === quote) {
+        quote = undefined;
+      }
+      continue;
+    }
+    if (ch === "'" || ch === '"') {
+      quote = ch;
+      current += ch;
+    } else if (ch === "|") {
       out.push(current.trim());
       current = "";
     } else {

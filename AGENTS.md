@@ -10,7 +10,7 @@ source and tests involved in the behavior.
 | --- | --- | --- |
 | Generation pipeline and public contracts | `packages/core/src/pipeline.ts`, `types.ts` | `pnpm test:core` |
 | TypeScript programs and config | `packages/core/src/program.ts`, `config-loader.ts` | `pnpm test:core` |
-| Shared JSDoc, type, and inheritance logic | `packages/core-utils/src/` | Validate through `pnpm test:core`; package has no isolated test suite yet |
+| Shared JSDoc, type, and inheritance logic | `packages/core-utils/src/` | Validate through `pnpm test:core` and `pnpm --filter @wc-toolkit/cem-generator-utils test` |
 | CLI behavior | `packages/cli/src/cli.ts` | `pnpm test:cli` |
 | Vite/Webpack integrations | `packages/bundler-plugin/src/` | `pnpm test:bundler` |
 | Framework detection | `packages/plugins/<framework>/src/index.ts` | `pnpm test:plugins` or the package test script |
