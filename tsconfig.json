@@ -11,6 +11,7 @@
     { "path": "packages/plugins/solid" },
     { "path": "packages/plugins/svelte" },
     { "path": "packages/plugins/lwc" },
+    { "path": "packages/plugins/effect-ui" },
     { "path": "packages/bundler-plugin" },
     { "path": "packages/cli" }
   ],

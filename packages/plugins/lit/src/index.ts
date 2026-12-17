@@ -10,6 +10,7 @@ import {
   resolveMeaningfulParsedTypeFromText,
   parseCemClassTags,
   parseCemMemberTags,
+  type ParsedJSDocMemberInfo,
   areTypeTextsEquivalent,
   getLiteralDefaultText,
 } from "@wc-toolkit/cem-generator-utils";
@@ -33,6 +34,7 @@ const decoratorNameCache = new WeakMap<ts.SourceFile, Map<string, string | undef
 
 export function litPlugin(): DetectorPlugin {
   const registeredTags = new Map<string, string>();
+  const registeredClasses = new Set<string>();
   const mixinResults = new WeakMap<ts.Declaration, LitMixin | undefined>();
   const baseMemberResults = new WeakMap<ts.ClassDeclaration, ClassFragment["members"]>();
 
@@ -50,7 +52,11 @@ export function litPlugin(): DetectorPlugin {
     onFile(context: FileContext): ManifestFragment {
       const fragment: ManifestFragment = {};
       const mixins = new Map<string, LitMixin>();
-      const registrations = detectCustomElementRegistrations(context.sourceFile);
+      const registrations = detectCustomElementRegistrations(
+        context.sourceFile,
+        undefined,
+        registeredClasses,
+      );
       for (const [className, tagName] of registrations) registeredTags.set(className, tagName);
 
       context.sourceFile.forEachChild(function visit(node) {
@@ -92,6 +98,10 @@ export function litPlugin(): DetectorPlugin {
             description: jsdoc.description || undefined,
             summary: classDoc.summary,
             deprecated: classDoc.deprecated,
+            customElement:
+              registeredClasses.has(className) || hasCustomElementDecorator(node)
+                ? true
+                : undefined,
             tagName:
               classDoc.tagName ?? getCustomElementTagName(node) ?? registrations.get(className),
             superclass: getLitSuperclass(node, context.checker),
@@ -150,12 +160,18 @@ export function litPlugin(): DetectorPlugin {
     },
 
     afterAllFiles(manifest) {
-      const byDeclaration: Record<string, { tagName: string }> = {};
+      const byDeclaration: Record<string, Partial<ClassFragment>> = {};
       for (const module of manifest.modules) {
         for (const declaration of module.declarations) {
           const tagName = registeredTags.get(declaration.name);
-          if (!tagName || declaration.tagName) continue;
-          byDeclaration[`${module.path}#${declaration.name}`] = { tagName };
+          const patch: Partial<ClassFragment> = {};
+          if (tagName && !declaration.tagName) patch.tagName = tagName;
+          if (registeredClasses.has(declaration.name) && declaration.customElement === undefined) {
+            patch.customElement = true;
+          }
+          if (Object.keys(patch).length > 0) {
+            byDeclaration[`${module.path}#${declaration.name}`] = patch;
+          }
         }
       }
       return { byDeclaration };
@@ -481,7 +497,7 @@ function extendsLitElement(node: ts.ClassDeclaration, checker: Checker): boolean
   );
 }
 
-/** Detects `@property({...}) name: Type;` and `@state() name: Type;` fields. */
+/** Detects `@property({...})` and `@state()` fields and accessors. */
 function getDecoratedProperties(
   node: ts.ClassLikeDeclaration,
   context: FileContext,
@@ -489,7 +505,12 @@ function getDecoratedProperties(
   const members: NonNullable<ClassFragment["members"]> = [];
 
   for (const member of node.members) {
-    if (!is.isPropertyDeclaration(member)) continue;
+    if (
+      !is.isPropertyDeclaration(member) &&
+      !is.isGetAccessorDeclaration(member) &&
+      !is.isSetAccessorDeclaration(member)
+    )
+      continue;
     const decorators = getDecorators(member) ?? [];
 
     const propertyDecorator = decorators.find((d) => {
@@ -519,14 +540,18 @@ function getDecoratedProperties(
     ].includes(decoratorName ?? "");
     const options = getDecoratorOptions(propertyDecorator);
     const nameText = member.name.getText();
-    const jsdoc = getJSDocInfo(member);
-    const memberDoc = parseCemMemberTags(member);
+    const { description, doc: memberDoc } = getDecoratedPropertyDocumentation(member, node);
     if (memberDoc.internal) continue;
     const modifiers = getModifiers(member);
-    const typeText = getNodeTypeText(member, context.checker);
+    const typeNode = getDecoratedPropertyTypeNode(member, node);
+    const typeSource = is.isPropertyDeclaration(member) ? member : typeNode;
+    const typeText = getNodeTypeText(typeSource, context.checker);
     const parsedTypeText = shouldParseDecoratedType(member, modifiers, context.typeParsing)
-      ? getParsedTypeText(member, context.checker)
+      ? getParsedTypeText(typeSource, context.checker)
       : undefined;
+    const readonly = is.isGetAccessorDeclaration(member)
+      ? !hasMatchingSetter(member, node) || undefined
+      : modifiers?.some((mod) => mod.kind === ts.SyntaxKind.ReadonlyKeyword) || undefined;
 
     members.push({
       name: nameText,
@@ -539,19 +564,23 @@ function getDecoratedProperties(
         })
           ? parsedTypeText
           : undefined,
-      description: jsdoc.description || undefined,
+      description,
       summary: memberDoc.summary,
       deprecated: memberDoc.deprecated,
       privacy: getPrivacy(modifiers),
       static: modifiers?.some((mod) => mod.kind === ts.SyntaxKind.StaticKeyword) || undefined,
-      readonly: modifiers?.some((mod) => mod.kind === ts.SyntaxKind.ReadonlyKeyword) || undefined,
+      readonly,
       internal: isInternal || memberDoc.internal || undefined,
       attribute:
         isInternal || options.noAttribute
           ? undefined
           : (options.attribute ?? memberDoc.attribute ?? nameText),
       reflects: options.reflect ?? memberDoc.reflects,
-      default: memberDoc.default ?? getLiteralDefaultText(member.initializer, context.checker),
+      default:
+        memberDoc.default ??
+        (is.isPropertyDeclaration(member)
+          ? getLiteralDefaultText(member.initializer, context.checker)
+          : undefined),
     });
   }
 
@@ -559,7 +588,7 @@ function getDecoratedProperties(
 }
 
 function shouldParseDecoratedType(
-  member: ts.PropertyDeclaration,
+  member: ts.PropertyDeclaration | ts.GetAccessorDeclaration | ts.SetAccessorDeclaration,
   modifiers: readonly ts.Modifier[] | undefined,
   mode: FileContext["typeParsing"],
 ): boolean {
@@ -571,6 +600,99 @@ function shouldParseDecoratedType(
       modifier.kind === ts.SyntaxKind.ProtectedKeyword ||
       modifier.kind === ts.SyntaxKind.StaticKeyword,
   );
+}
+
+type DecoratedMemberDeclaration =
+  | ts.PropertyDeclaration
+  | ts.GetAccessorDeclaration
+  | ts.SetAccessorDeclaration;
+
+/** Finds the other half of a get/set pair declared in the same class. */
+function getAccessorPair(
+  member: DecoratedMemberDeclaration,
+  owner: ts.ClassLikeDeclaration,
+): { getter?: ts.GetAccessorDeclaration; setter?: ts.SetAccessorDeclaration } | undefined {
+  if (is.isPropertyDeclaration(member)) return undefined;
+
+  const memberName = member.name.getText();
+  const isStatic = hasStaticModifier(member);
+  let getter: ts.GetAccessorDeclaration | undefined = is.isGetAccessorDeclaration(member)
+    ? member
+    : undefined;
+  let setter: ts.SetAccessorDeclaration | undefined = is.isSetAccessorDeclaration(member)
+    ? member
+    : undefined;
+
+  for (const candidate of owner.members) {
+    if (!is.isGetAccessorDeclaration(candidate) && !is.isSetAccessorDeclaration(candidate))
+      continue;
+    if (candidate.name.getText() !== memberName || hasStaticModifier(candidate) !== isStatic)
+      continue;
+    if (is.isGetAccessorDeclaration(candidate)) getter ??= candidate;
+    else setter ??= candidate;
+  }
+
+  return { getter, setter };
+}
+
+function hasStaticModifier(node: ts.Node): boolean {
+  return !!getModifiers(node)?.some((modifier) => modifier.kind === ts.SyntaxKind.StaticKeyword);
+}
+
+function getDecoratedPropertyTypeNode(
+  member: DecoratedMemberDeclaration,
+  owner: ts.ClassLikeDeclaration,
+): ts.Node {
+  if (is.isPropertyDeclaration(member)) return member;
+
+  const pair = getAccessorPair(member, owner);
+  if (pair?.getter?.type) return pair.getter.type;
+
+  const parameter = pair?.setter?.parameters[0];
+  if (parameter?.type) return parameter.type;
+
+  return pair?.getter ?? parameter ?? member;
+}
+
+function hasMatchingSetter(
+  getter: ts.GetAccessorDeclaration,
+  owner: ts.ClassLikeDeclaration,
+): boolean {
+  return !!getAccessorPair(getter, owner)?.setter;
+}
+
+/**
+ * Lit properties are often documented on the getter while the decorator sits
+ * on the setter (or the reverse). Merge both declarations so descriptions and
+ * `@attr` / `@default` tags survive regardless of which side carries them.
+ */
+function getDecoratedPropertyDocumentation(
+  member: DecoratedMemberDeclaration,
+  owner: ts.ClassLikeDeclaration,
+): { description?: string; doc: ParsedJSDocMemberInfo } {
+  const ownDoc = parseCemMemberTags(member);
+  const ownDescription = getJSDocInfo(member).description;
+  const pair = getAccessorPair(member, owner);
+  const counterpart = pair && (pair.getter === member ? pair.setter : pair.getter);
+  if (!counterpart) return { description: ownDescription || undefined, doc: ownDoc };
+
+  const counterpartDoc = parseCemMemberTags(counterpart);
+  return {
+    description: ownDescription || getJSDocInfo(counterpart).description || undefined,
+    doc: {
+      attribute: ownDoc.attribute ?? counterpartDoc.attribute,
+      attributeFromFieldName:
+        ownDoc.attributeFromFieldName ?? counterpartDoc.attributeFromFieldName,
+      reflects: ownDoc.reflects ?? counterpartDoc.reflects,
+      internal: ownDoc.internal || counterpartDoc.internal,
+      default: ownDoc.default ?? counterpartDoc.default,
+      summary: ownDoc.summary ?? counterpartDoc.summary,
+      deprecated: ownDoc.deprecated ?? counterpartDoc.deprecated,
+      customJsDocTags: ownDoc.customJsDocTags?.length
+        ? ownDoc.customJsDocTags
+        : counterpartDoc.customJsDocTags,
+    },
+  };
 }
 
 function mergeLitMembers(...sources: ClassFragment["members"][]): ClassFragment["members"] {
@@ -744,6 +866,12 @@ function getCustomElementTagName(node: ts.ClassDeclaration): string | undefined 
     if (tag && is.isStringLiteralLikeNode(tag)) return tag.text;
   }
   return undefined;
+}
+
+function hasCustomElementDecorator(node: ts.ClassDeclaration): boolean {
+  return (getDecorators(node) ?? []).some(
+    (decorator) => getDecoratorName(decorator, node.getSourceFile()) === "customElement",
+  );
 }
 
 function filterLitMembers(members: ClassFragment["members"]): ClassFragment["members"] {

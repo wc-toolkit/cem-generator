@@ -56,6 +56,7 @@ export default defineConfig({
           label: "Guide",
           items: [
             { label: "Overview", link: "/" },
+            { label: "Why Ship a CEM?", link: "/guide/why-ship-a-cem/" },
             { label: "Why cem-generator?", link: "/guide/why-cem-generator/" },
             { label: "Documenting", link: "/guide/documenting/" },
             { label: "Configuration", link: "/guide/configuration/" },
@@ -90,6 +91,7 @@ export default defineConfig({
             { label: "Svelte Plugin", link: "/plugins/svelte/" },
             { label: "LWC Plugin", link: "/plugins/lwc/" },
             { label: "Stencil Plugin", link: "/plugins/stencil/" },
+            { label: "Effect UI Plugin", link: "/plugins/effect-ui/" },
           ],
         },
       ],

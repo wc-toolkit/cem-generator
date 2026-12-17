@@ -100,7 +100,7 @@ while code mode uses `tsx` for the generated script.
 ## Initialize a project
 
 Available plugin names are `lit`, `fast`, `stencil`, `preact`, `vue`, `solid`,
-`svelte`, and `lwc`.
+`svelte`, `lwc`, and `effect-ui`.
 
 | Command                                      | Description                                                        |
 | -------------------------------------------- | ------------------------------------------------------------------ |

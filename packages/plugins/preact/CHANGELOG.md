@@ -1,5 +1,34 @@
 # @wc-toolkit/cem-generator-preact
 
+## 0.1.23
+
+### Patch Changes
+
+- Updated dependencies [db8ab36]
+  - @wc-toolkit/cem-generator@0.2.10
+
+## 0.1.22
+
+### Patch Changes
+
+- Updated dependencies [2cdfdb2]
+  - @wc-toolkit/cem-generator-utils@0.1.8
+  - @wc-toolkit/cem-generator@0.2.9
+
+## 0.1.21
+
+### Patch Changes
+
+- Updated dependencies [09892f8]
+  - @wc-toolkit/cem-generator@0.2.8
+
+## 0.1.20
+
+### Patch Changes
+
+- Updated dependencies [41ebd31]
+  - @wc-toolkit/cem-generator@0.2.7
+
 ## 0.1.19
 
 ### Patch Changes

@@ -1,5 +1,42 @@
 # @wc-toolkit/cem-generator-lit
 
+## 0.1.27
+
+### Patch Changes
+
+- Updated dependencies [db8ab36]
+  - @wc-toolkit/cem-generator@0.2.10
+
+## 0.1.26
+
+### Patch Changes
+
+- 3cc4e91: Detect Lit components that extend custom base classes, including bases declared in other files.
+- Updated dependencies [2cdfdb2]
+  - @wc-toolkit/cem-generator-utils@0.1.8
+  - @wc-toolkit/cem-generator@0.2.9
+
+## 0.1.25
+
+### Patch Changes
+
+- Updated dependencies [09892f8]
+  - @wc-toolkit/cem-generator@0.2.8
+
+## 0.1.24
+
+### Patch Changes
+
+- f512c09: Capture reactive property metadata from decorated Lit getters and setters,
+  including JSDoc and tags written on either half of the accessor pair.
+
+## 0.1.23
+
+### Patch Changes
+
+- Updated dependencies [41ebd31]
+  - @wc-toolkit/cem-generator@0.2.7
+
 ## 0.1.22
 
 ### Patch Changes

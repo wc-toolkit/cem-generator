@@ -1,5 +1,36 @@
 # @wc-toolkit/cem-generator
 
+## 0.2.10
+
+### Patch Changes
+
+- db8ab36: Infer custom-element status from a tag name or an explicit registration signal instead of class inheritance alone.
+
+## 0.2.9
+
+### Patch Changes
+
+- 2cdfdb2: Add a shared `inheritsFrom()` heritage walker and reuse it in the core vanilla
+  detector and the Lit, FAST, and LWC plugins. Custom base classes are now
+  resolved the same way everywhere, including bases declared in other modules and
+  mixin arguments.
+- Updated dependencies [2cdfdb2]
+  - @wc-toolkit/cem-generator-utils@0.1.8
+
+## 0.2.8
+
+### Patch Changes
+
+- 09892f8: Merge member metadata declared on either half of a getter/setter pair instead of
+  letting the second declaration discard JSDoc summaries, attributes, defaults,
+  and reflection flags.
+
+## 0.2.7
+
+### Patch Changes
+
+- 41ebd31: Derive attribute types from linked members when generating the Custom Elements Manifest.
+
 ## 0.2.6
 
 ### Patch Changes

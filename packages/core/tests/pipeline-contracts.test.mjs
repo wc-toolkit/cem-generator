@@ -118,6 +118,94 @@ test("detectors without shouldAnalyze analyze files by default", () => {
   assert.equal(getClass(manifest, "inheritance-fixture.ts", "ElA")?.tagName, "x-a");
 });
 
+test("custom-element markers require a tag or an explicit registration signal", () => {
+  const detector = {
+    name: "base-class-markers",
+    onFile(context) {
+      if (!context.filePath.endsWith("inheritance-fixture.ts")) return {};
+      return {
+        BaseClass: { name: "BaseClass", module: context.filePath },
+        UnregisteredLeaf: {
+          name: "UnregisteredLeaf",
+          module: context.filePath,
+          superclass: { name: "BaseClass" },
+        },
+        RegisteredBase: {
+          name: "RegisteredBase",
+          module: context.filePath,
+          tagName: "x-registered-base",
+        },
+        RegisteredChild: {
+          name: "RegisteredChild",
+          module: context.filePath,
+          tagName: "x-registered-child",
+          superclass: { name: "RegisteredBase" },
+        },
+        ExplicitBase: {
+          name: "ExplicitBase",
+          module: context.filePath,
+          customElement: true,
+        },
+        ExplicitChild: {
+          name: "ExplicitChild",
+          module: context.filePath,
+          superclass: { name: "ExplicitBase" },
+        },
+      };
+    },
+  };
+
+  const manifest = generateCem({
+    tsConfigPath: fixturesTsConfig,
+    include: ["inheritance-fixture.ts"],
+    plugins: [detector],
+  });
+
+  assert.equal(getClass(manifest, "inheritance-fixture.ts", "BaseClass")?.customElement, false);
+  assert.equal(
+    getClass(manifest, "inheritance-fixture.ts", "UnregisteredLeaf")?.customElement,
+    false,
+  );
+  assert.equal(getClass(manifest, "inheritance-fixture.ts", "RegisteredBase")?.customElement, true);
+  assert.equal(getClass(manifest, "inheritance-fixture.ts", "ExplicitBase")?.customElement, true);
+});
+
+test("attribute types reflect linked member declarations", () => {
+  const detector = {
+    name: "declaration-links",
+    onFile() {
+      return {
+        PlainClass: {
+          name: "PlainClass",
+          members: [
+            { name: "variant", type: '"primary" | "secondary"', attribute: "variant" },
+            { name: "density", type: '"compact" | "comfortable"', attribute: "density-level" },
+          ],
+          attributes: [
+            { name: "variant", type: "string", fieldName: "variant" },
+            { name: "density-level", type: "string" },
+          ],
+        },
+      };
+    },
+  };
+
+  const manifest = generateCem({
+    tsConfigPath: fixturesTsConfig,
+    include: ["inheritance-fixture.ts"],
+    plugins: [detector],
+  });
+  const plainClass = getClass(manifest, "inheritance-fixture.ts", "PlainClass");
+
+  assert.deepEqual(
+    plainClass?.attributes?.map(({ name, type }) => [name, type?.text]),
+    [
+      ["density-level", '"compact" | "comfortable"'],
+      ["variant", '"primary" | "secondary"'],
+    ],
+  );
+});
+
 test("detector conflicts can throw when explicitly configured", () => {
   const first = {
     name: "first",
@@ -414,6 +502,24 @@ test("getter-only class members are readonly fields", () => {
       `${expected.className}.${expected.memberName} inheritedFrom`,
     );
   }
+});
+
+test("accessor pairs keep metadata declared on either half", () => {
+  const manifest = generateCem({
+    tsConfigPath: fixturesTsConfig,
+    include: ["accessor-members.js"],
+  });
+  const declaration = getClass(manifest, "accessor-members.js", "AccessorBase");
+  const member = declaration.members?.find(({ name }) => name === "documentedPair");
+
+  assert.equal(member?.kind, "field");
+  assert.equal(member?.type?.text, "string");
+  assert.equal(member?.description, "Documented accessor pair.");
+  assert.equal(member?.summary, "Pair summary.");
+  assert.equal(member?.attribute, "pair-value");
+  assert.equal(member?.default, '"pair"');
+  assert.equal(member?.reflects, true);
+  assert.equal(member?.readonly, undefined, "a get/set pair is not readonly");
 });
 
 test("declare-only class fields are excluded from members", () => {
