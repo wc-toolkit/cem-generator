@@ -19,6 +19,7 @@ pnpm add -D @wc-toolkit/cem-generator-effect-ui
 - `props` from the component's `Schema.Struct`, with types mapped from their Schemas
 - the `props` and `attributes` options of `defineElement`, with attribute names in kebab-case
 - events from `UiSchema.TaggedEnum`, `Schema.Union`, `Schema.TaggedStruct`, and `Schema.Struct` with a `_tag` literal
+- component definitions followed through `.make(...)`, `Component.define`, and identifiers, including across files
 
 For example:
 
@@ -68,3 +69,4 @@ Components built with `Component.define` work the same way. Define them with
 - `Html.customElement` consumes an element that another library defines, so it
   does not produce a declaration.
 - Components whose `name` or `defineElement` tag is not a literal are skipped.
+- Tag names without a hyphen are skipped.
