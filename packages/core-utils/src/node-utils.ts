@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import module from "node:module";
 import path from "node:path";
+import url from "node:url";
 import * as ts from "tsrs/ast";
 import { isDecorator } from "tsrs/ast/is";
 import { API, type Symbol as TsSymbol } from "tsrs/sync";
@@ -14,7 +15,7 @@ function tsrsCompilerPath(): string {
   try {
     const tsrsRequire = module.createRequire(packageJsonPath);
     const { default: getExePath } = tsrsRequire(path.join(tsrsDir, "lib", "getExePath.js"));
-    return getExePath();
+    return getExePath({ fs, module, path, url });
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code !== "ERR_REQUIRE_ESM") throw error;
   }

@@ -35,7 +35,7 @@
   "dependencies": {
     "@wc-toolkit/cem-generator": "workspace:*",
     "@wc-toolkit/cem-generator-utils": "workspace:*",
-    "tsrs": "7.1.0-beta.tsrs3"
+    "tsrs": "7.1.0-rc.5"
   },
   "devDependencies": {
     "preact": "^10.27.2",

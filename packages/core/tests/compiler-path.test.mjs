@@ -3,8 +3,8 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { createRequire } from "node:module";
-import { fileURLToPath } from "node:url";
+import module, { createRequire } from "node:module";
+import url, { fileURLToPath } from "node:url";
 
 import { createProgramFromTsConfig, generateCem } from "../dist/index.js";
 import { resolveCompilerPath } from "@wc-toolkit/cem-generator-utils";
@@ -19,7 +19,7 @@ function tsrsBinary() {
   const { default: getExePath } = tsrsRequire(
     path.join(path.dirname(packageJsonPath), "lib", "getExePath.js"),
   );
-  return getExePath();
+  return getExePath({ fs, module, path, url });
 }
 
 /** A compiler that records each launch, then execs the given real compiler. */
