@@ -1,6 +1,6 @@
 {
   "name": "@wc-toolkit/cem-generator-effect-ui",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "Effect UI detector plugin for generating Custom Elements Manifests.",
   "keywords": [
     "custom-elements",
