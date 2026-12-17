@@ -3,9 +3,11 @@ import assert from "node:assert/strict";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { generateCem, generateCemWithProgram } from "../dist/pipeline.js";
+import { generateCem } from "../dist/pipeline.js";
 import { validateGeneratedManifest } from "../dist/validation.js";
-import ts from "typescript";
+import * as ts from "tsrs/ast";
+import { createCompilerApi } from "@wc-toolkit/cem-generator-utils";
+import * as is from "tsrs/ast/is";
 import { getParsedTypeText } from "../../core-utils/dist/index.js";
 import { createProgramFromTsConfig } from "../dist/program.js";
 import { detectClassMembers } from "../dist/api-members.js";
@@ -23,13 +25,10 @@ test("uses project-relative module paths when no package exports are configured"
   assert.equal(path.isAbsolute(manifest.modules[0].path), false);
 });
 
-test("reuses a previous program without changing output", () => {
-  const first = generateCemWithProgram({ tsConfigPath: fixturesTsConfig });
-  const second = generateCemWithProgram(
-    { tsConfigPath: fixturesTsConfig },
-    first.programResult.program,
-  );
-  assert.deepEqual(second.manifest, first.manifest);
+test("repeated generation produces the same manifest", () => {
+  const first = generateCem({ tsConfigPath: fixturesTsConfig });
+  const second = generateCem({ tsConfigPath: fixturesTsConfig });
+  assert.deepEqual(second, first);
 });
 
 function getClass(manifest, moduleSuffix, className) {
@@ -401,20 +400,25 @@ test("exported-type validation can be disabled", () => {
 
 test("parsed type expansion remains bounded for recursive types", () => {
   const fixturePath = path.resolve(__dirname, "fixtures/large-type.ts");
-  const program = ts.createProgram([fixturePath], { strict: true, skipLibCheck: true });
-  const sourceFile = program.getSourceFile(fixturePath);
-  const checker = program.getTypeChecker();
-  const declaration = sourceFile.statements.find(
-    (statement) =>
-      ts.isVariableStatement(statement) &&
-      statement.declarationList.declarations[0]?.name.getText() === "largeValue",
-  );
-  const variable = declaration.declarationList.declarations[0];
+  const api = createCompilerApi();
+  try {
+    const program = api.createProgram([fixturePath], { strict: true, skipLibCheck: true });
+    const sourceFile = program.getSourceFile(fixturePath);
+    const checker = program.getProject().checker;
+    const declaration = sourceFile.statements.find(
+      (statement) =>
+        is.isVariableStatement(statement) &&
+        statement.declarationList.declarations[0]?.name.getText() === "largeValue",
+    );
+    const variable = declaration.declarationList.declarations[0];
 
-  const parsed = getParsedTypeText(variable, checker);
+    const parsed = getParsedTypeText(variable, checker);
 
-  assert.ok(parsed);
-  assert.ok(parsed.length < 100_000);
+    assert.ok(parsed);
+    assert.ok(parsed.length < 100_000);
+  } finally {
+    api.close();
+  }
 });
 
 test("typeParsing none disables parsed type expansion", () => {
@@ -539,7 +543,7 @@ test("reuses class member analysis for the same declaration and checker", () => 
     file.fileName.endsWith("inheritance-fixture.ts"),
   );
   const declaration = sourceFile.statements.find(
-    (statement) => ts.isClassDeclaration(statement) && statement.name?.text === "BaseElement",
+    (statement) => is.isClassDeclaration(statement) && statement.name?.text === "BaseElement",
   );
   let typeLookups = 0;
   const checker = new Proxy(result.checker, {
@@ -567,6 +571,7 @@ test("reuses class member analysis for the same declaration and checker", () => 
 
   assert.ok(firstLookupCount > 0);
   assert.equal(typeLookups, firstLookupCount);
+  result.dispose();
 });
 
 test("manifest invariant validation rejects broken export references", () => {
@@ -599,4 +604,68 @@ test("manifest invariant validation rejects broken export references", () => {
       error?.name === "ManifestValidationError" &&
       error.failures.some((failure) => failure.message.includes("missing declaration")),
   );
+});
+
+test("plugins receive the TypeScript API that built the program", () => {
+  let api;
+  generateCem({
+    tsConfigPath: fixturesTsConfig,
+    include: ["inheritance-fixture.ts"],
+    plugins: [
+      {
+        name: "probe",
+        onFile(context) {
+          api = context.typescript;
+          return {};
+        },
+      },
+    ],
+  });
+
+  assert.equal(typeof api.isClassDeclaration, "function");
+  assert.equal(api.SyntaxKind, ts.SyntaxKind);
+});
+
+test("cross-file hooks receive the run's program context, matching the per-file context", () => {
+  let fileChecker;
+  const seen = {};
+  generateCem({
+    tsConfigPath: fixturesTsConfig,
+    include: ["inheritance-fixture.ts"],
+    plugins: [
+      {
+        name: "run-context-probe",
+        onFile(context) {
+          fileChecker = context.checker;
+          return {};
+        },
+        afterAllFiles(manifest, run) {
+          seen.afterAllFiles = run;
+          return {};
+        },
+        afterManifest(manifest, run) {
+          seen.afterManifest = run;
+          return {};
+        },
+        afterGenerate(cem, run) {
+          seen.afterGenerate = run;
+        },
+      },
+    ],
+  });
+
+  for (const hook of ["afterAllFiles", "afterManifest", "afterGenerate"]) {
+    assert.ok(seen[hook], `${hook} received a context`);
+    assert.equal(seen[hook].checker, fileChecker, `${hook} checker is the run's checker`);
+    assert.equal(
+      seen[hook].typescript.SyntaxKind,
+      ts.SyntaxKind,
+      `${hook} typescript is the generator's`,
+    );
+    assert.equal(
+      typeof seen[hook].program.getProject,
+      "function",
+      `${hook} program is the run's program`,
+    );
+  }
 });

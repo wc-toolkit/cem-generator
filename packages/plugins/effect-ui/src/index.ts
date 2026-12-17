@@ -1,11 +1,14 @@
-import ts from "typescript";
+import * as ts from "tsrs/ast";
+import * as is from "tsrs/ast/is";
+import type { Checker } from "tsrs/sync";
+import { SymbolFlags } from "tsrs/sync";
 import {
   type ClassFragment,
   type DetectorPlugin,
   type FileContext,
   type ManifestFragment,
 } from "@wc-toolkit/cem-generator";
-import { getJSDocInfo } from "@wc-toolkit/cem-generator-utils";
+import { getJSDocInfo, symbolDeclarations } from "@wc-toolkit/cem-generator-utils";
 
 type Members = NonNullable<ClassFragment["members"]>;
 type Attributes = NonNullable<ClassFragment["attributes"]>;
@@ -35,12 +38,12 @@ export function effectUiPlugin(): DetectorPlugin {
     onFile(context: FileContext): ManifestFragment {
       const fragment: ManifestFragment = {};
 
-      ts.forEachChild(context.sourceFile, function visit(node) {
-        if (ts.isCallExpression(node) && isDefineElementCall(node)) {
+      context.sourceFile.forEachChild(function visit(node) {
+        if (is.isCallExpression(node) && isDefineElementCall(node)) {
           const declaration = describeElement(node, context);
           if (declaration) fragment[declaration.name] = declaration;
         }
-        ts.forEachChild(node, visit);
+        node.forEachChild(visit);
       });
 
       return fragment;
@@ -54,20 +57,21 @@ function isDefineElementCall(node: ts.CallExpression): boolean {
 
 function describeElement(node: ts.CallExpression, context: FileContext): ClassFragment | undefined {
   const [tagArgument, componentArgument, optionsArgument] = node.arguments;
-  const tagName = tagArgument && ts.isStringLiteralLike(tagArgument) ? tagArgument.text : undefined;
-  if (!tagName?.includes("-") || !componentArgument || !ts.isIdentifier(componentArgument)) {
+  const tagName =
+    tagArgument && is.isStringLiteralLikeNode(tagArgument) ? tagArgument.text : undefined;
+  if (!tagName?.includes("-") || !componentArgument || !is.isIdentifier(componentArgument)) {
     return undefined;
   }
 
   const variable = resolveVariable(componentArgument, context.checker);
-  if (!variable?.initializer || !ts.isIdentifier(variable.name)) return undefined;
+  if (!variable?.initializer || !is.isIdentifier(variable.name)) return undefined;
 
   const definition = resolveDefinitionOptions(variable.initializer, context.checker);
   const name = definition && getStringProperty(definition, "name");
   if (!definition || !name) return undefined;
 
   const elementOptions =
-    optionsArgument && ts.isObjectLiteralExpression(optionsArgument) ? optionsArgument : undefined;
+    optionsArgument && is.isObjectLiteralExpression(optionsArgument) ? optionsArgument : undefined;
   const propsSchema = getStructFields(getProperty(definition, "props"), context.checker);
   const elementProps = elementOptions && getObjectProperties(elementOptions, "props");
   const attributeSchemas = elementOptions && getObjectProperties(elementOptions, "attributes");
@@ -96,7 +100,7 @@ function describeElement(node: ts.CallExpression, context: FileContext): ClassFr
 
   const statement = variable.parent?.parent;
   const description =
-    statement && ts.isVariableStatement(statement)
+    statement && is.isVariableStatement(statement)
       ? getJSDocInfo(statement).description || undefined
       : undefined;
 
@@ -114,48 +118,47 @@ function describeElement(node: ts.CallExpression, context: FileContext): ClassFr
 
 function resolveVariable(
   identifier: ts.Identifier,
-  checker: ts.TypeChecker,
+  checker: Checker,
 ): ts.VariableDeclaration | undefined {
   const symbol = checker.getSymbolAtLocation(identifier);
   const resolved =
-    symbol && symbol.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(symbol) : symbol;
-  return resolved?.declarations?.find(ts.isVariableDeclaration);
+    symbol && symbol.flags & SymbolFlags.Alias ? checker.getAliasedSymbol(symbol) : symbol;
+  return symbolDeclarations(resolved, [ts.SyntaxKind.VariableDeclaration]).find(
+    is.isVariableDeclaration,
+  );
 }
 
 /** Follows `Html.component({...}).make({...})` and `Def.make({...})` back to the definition options. */
 function resolveDefinitionOptions(
   expression: ts.Expression,
-  checker: ts.TypeChecker,
+  checker: Checker,
   depth = 0,
 ): ts.ObjectLiteralExpression | undefined {
   if (depth > 8) return undefined;
 
-  if (ts.isIdentifier(expression)) {
+  if (is.isIdentifier(expression)) {
     const variable = resolveVariable(expression, checker);
     return variable?.initializer
       ? resolveDefinitionOptions(variable.initializer, checker, depth + 1)
       : undefined;
   }
 
-  if (!ts.isCallExpression(expression)) return undefined;
+  if (!is.isCallExpression(expression)) return undefined;
 
   const callee = expression.expression;
-  if (ts.isPropertyAccessExpression(callee) && callee.name.text === "make") {
+  if (is.isPropertyAccessExpression(callee) && callee.name.text === "make") {
     return resolveDefinitionOptions(callee.expression, checker, depth + 1);
   }
 
   const name = calleeName(expression);
   const [options] = expression.arguments;
   if ((name === "component" || name === "define") && options) {
-    return ts.isObjectLiteralExpression(options) ? options : undefined;
+    return is.isObjectLiteralExpression(options) ? options : undefined;
   }
   return undefined;
 }
 
-function getEvents(
-  expression: ts.Expression | undefined,
-  checker: ts.TypeChecker,
-): Events | undefined {
+function getEvents(expression: ts.Expression | undefined, checker: Checker): Events | undefined {
   const shapes = resolveEventShapes(expression, checker);
   if (!shapes?.length) return undefined;
 
@@ -171,29 +174,29 @@ function getEvents(
 /** Reads the events of `UiSchema.TaggedEnum`, `Schema.Union([...])`, or a single tagged Schema. */
 function resolveEventShapes(
   expression: ts.Expression | undefined,
-  checker: ts.TypeChecker,
+  checker: Checker,
   depth = 0,
 ): EventShape[] | undefined {
   if (!expression || depth > 8) return undefined;
 
-  if (ts.isIdentifier(expression)) {
+  if (is.isIdentifier(expression)) {
     const variable = resolveVariable(expression, checker);
     return variable?.initializer
       ? resolveEventShapes(variable.initializer, checker, depth + 1)
       : undefined;
   }
-  if (!ts.isCallExpression(expression)) return undefined;
+  if (!is.isCallExpression(expression)) return undefined;
 
   const name = calleeName(expression);
   const [argument] = expression.arguments;
 
   if (name === "TaggedEnum") {
-    if (!argument || !ts.isObjectLiteralExpression(argument)) return undefined;
+    if (!argument || !is.isObjectLiteralExpression(argument)) return undefined;
     const shapes: EventShape[] = [];
     for (const property of argument.properties) {
       if (
-        !ts.isPropertyAssignment(property) ||
-        !ts.isObjectLiteralExpression(property.initializer)
+        !is.isPropertyAssignment(property) ||
+        !is.isObjectLiteralExpression(property.initializer)
       ) {
         continue;
       }
@@ -204,7 +207,7 @@ function resolveEventShapes(
   }
 
   if (name === "Union") {
-    if (!argument || !ts.isArrayLiteralExpression(argument)) return undefined;
+    if (!argument || !is.isArrayLiteralExpression(argument)) return undefined;
     const shapes = argument.elements.map((element) => eventShape(element, checker, depth + 1));
     return shapes.every((shape) => shape !== undefined) ? shapes : undefined;
   }
@@ -216,28 +219,28 @@ function resolveEventShapes(
 /** Reads `Schema.TaggedStruct("Tag", fields)` or `Schema.Struct({ _tag: Schema.tag("Tag"), ...fields })`. */
 function eventShape(
   expression: ts.Expression,
-  checker: ts.TypeChecker,
+  checker: Checker,
   depth = 0,
 ): EventShape | undefined {
   if (depth > 8) return undefined;
 
-  if (ts.isIdentifier(expression)) {
+  if (is.isIdentifier(expression)) {
     const variable = resolveVariable(expression, checker);
     return variable?.initializer ? eventShape(variable.initializer, checker, depth + 1) : undefined;
   }
-  if (!ts.isCallExpression(expression)) return undefined;
+  if (!is.isCallExpression(expression)) return undefined;
 
   const name = calleeName(expression);
   const [first, second] = expression.arguments;
 
   if (name === "TaggedStruct") {
-    const tag = first && ts.isStringLiteralLike(first) ? first.text : undefined;
-    return tag && second && ts.isObjectLiteralExpression(second)
+    const tag = first && is.isStringLiteralLikeNode(first) ? first.text : undefined;
+    return tag && second && is.isObjectLiteralExpression(second)
       ? { tag, fields: getObjectFields(second) }
       : undefined;
   }
 
-  if (name === "Struct" && first && ts.isObjectLiteralExpression(first)) {
+  if (name === "Struct" && first && is.isObjectLiteralExpression(first)) {
     const fields = getObjectFields(first);
     const tag = literalTag(fields.get("_tag"));
     if (!tag) return undefined;
@@ -248,10 +251,10 @@ function eventShape(
 }
 
 function literalTag(expression: ts.Expression | undefined): string | undefined {
-  if (!expression || !ts.isCallExpression(expression)) return undefined;
+  if (!expression || !is.isCallExpression(expression)) return undefined;
   const [argument] = expression.arguments;
   const name = calleeName(expression);
-  return (name === "Literal" || name === "tag") && argument && ts.isStringLiteralLike(argument)
+  return (name === "Literal" || name === "tag") && argument && is.isStringLiteralLikeNode(argument)
     ? argument.text
     : undefined;
 }
@@ -259,22 +262,22 @@ function literalTag(expression: ts.Expression | undefined): string | undefined {
 /** Reads the fields of `Schema.Struct({...})`, following an identifier to its declaration. */
 function getStructFields(
   expression: ts.Expression | undefined,
-  checker: ts.TypeChecker,
+  checker: Checker,
 ): Fields | undefined {
   if (!expression) return undefined;
-  if (ts.isIdentifier(expression)) {
+  if (is.isIdentifier(expression)) {
     const variable = resolveVariable(expression, checker);
     return variable?.initializer ? getStructFields(variable.initializer, checker) : undefined;
   }
-  if (!ts.isCallExpression(expression) || calleeName(expression) !== "Struct") return undefined;
+  if (!is.isCallExpression(expression) || calleeName(expression) !== "Struct") return undefined;
   const [fields] = expression.arguments;
-  return fields && ts.isObjectLiteralExpression(fields) ? getObjectFields(fields) : undefined;
+  return fields && is.isObjectLiteralExpression(fields) ? getObjectFields(fields) : undefined;
 }
 
 function getObjectFields(object: ts.ObjectLiteralExpression): Fields {
   const fields: Fields = new Map();
   for (const property of object.properties) {
-    if (!ts.isPropertyAssignment(property)) continue;
+    if (!is.isPropertyAssignment(property)) continue;
     const name = getPropertyName(property.name);
     if (name) fields.set(name, property.initializer);
   }
@@ -283,12 +286,12 @@ function getObjectFields(object: ts.ObjectLiteralExpression): Fields {
 
 function getObjectProperties(object: ts.ObjectLiteralExpression, name: string): Fields | undefined {
   const value = getProperty(object, name);
-  return value && ts.isObjectLiteralExpression(value) ? getObjectFields(value) : undefined;
+  return value && is.isObjectLiteralExpression(value) ? getObjectFields(value) : undefined;
 }
 
 function getProperty(object: ts.ObjectLiteralExpression, name: string): ts.Expression | undefined {
   for (const property of object.properties) {
-    if (ts.isPropertyAssignment(property) && getPropertyName(property.name) === name) {
+    if (is.isPropertyAssignment(property) && getPropertyName(property.name) === name) {
       return property.initializer;
     }
   }
@@ -297,39 +300,39 @@ function getProperty(object: ts.ObjectLiteralExpression, name: string): ts.Expre
 
 function getStringProperty(object: ts.ObjectLiteralExpression, name: string): string | undefined {
   const value = getProperty(object, name);
-  return value && ts.isStringLiteralLike(value) ? value.text : undefined;
+  return value && is.isStringLiteralLikeNode(value) ? value.text : undefined;
 }
 
 function getPropertyName(name: ts.PropertyName): string | undefined {
-  return ts.isIdentifier(name) || ts.isStringLiteralLike(name) ? name.text : undefined;
+  return is.isIdentifier(name) || is.isStringLiteralLikeNode(name) ? name.text : undefined;
 }
 
 function calleeName(call: ts.CallExpression): string | undefined {
   const callee = call.expression;
-  if (ts.isPropertyAccessExpression(callee)) return callee.name.text;
-  return ts.isIdentifier(callee) ? callee.text : undefined;
+  if (is.isPropertyAccessExpression(callee)) return callee.name.text;
+  return is.isIdentifier(callee) ? callee.text : undefined;
 }
 
 /** Maps an Effect Schema expression to TypeScript type text, or `undefined` when it isn't understood. */
 function schemaToType(
   expression: ts.Expression | undefined,
-  checker: ts.TypeChecker,
+  checker: Checker,
   depth = 0,
 ): string | undefined {
   if (!expression || depth > 8) return undefined;
 
-  if (ts.isIdentifier(expression)) {
+  if (is.isIdentifier(expression)) {
     const variable = resolveVariable(expression, checker);
     return variable?.initializer
       ? schemaToType(variable.initializer, checker, depth + 1)
       : undefined;
   }
 
-  if (ts.isPropertyAccessExpression(expression) && isSchemaNamespace(expression.expression)) {
+  if (is.isPropertyAccessExpression(expression) && isSchemaNamespace(expression.expression)) {
     return PRIMITIVE_TYPES[expression.name.text];
   }
 
-  if (!ts.isCallExpression(expression) || !isSchemaCall(expression)) return undefined;
+  if (!is.isCallExpression(expression) || !isSchemaCall(expression)) return undefined;
   const name = calleeName(expression);
   const args = expression.arguments;
   const inner = (index = 0) => schemaToType(args[index], checker, depth + 1);
@@ -339,7 +342,7 @@ function schemaToType(
       return args[0] ? literalTypeText(args[0]) : undefined;
     case "Literals": {
       const [list] = args;
-      if (!list || !ts.isArrayLiteralExpression(list)) return undefined;
+      if (!list || !is.isArrayLiteralExpression(list)) return undefined;
       const literals = list.elements.map(literalTypeText);
       return literals.every((text) => text !== undefined) ? literals.join(" | ") : undefined;
     }
@@ -356,21 +359,21 @@ function schemaToType(
     }
     case "Union": {
       const [list] = args;
-      if (!list || !ts.isArrayLiteralExpression(list)) return undefined;
+      if (!list || !is.isArrayLiteralExpression(list)) return undefined;
       const members = list.elements.map((element) => schemaToType(element, checker, depth + 1));
       return members.every((text) => text !== undefined) ? members.join(" | ") : undefined;
     }
     case "Struct": {
       const fields =
-        args[0] && ts.isObjectLiteralExpression(args[0]) ? getObjectFields(args[0]) : undefined;
+        args[0] && is.isObjectLiteralExpression(args[0]) ? getObjectFields(args[0]) : undefined;
       if (!fields) return undefined;
       const body = formatFields(fields, checker, depth + 1);
       return body ? `{ ${body} }` : "{}";
     }
     case "TaggedStruct": {
-      const tag = args[0] && ts.isStringLiteralLike(args[0]) ? args[0].text : undefined;
+      const tag = args[0] && is.isStringLiteralLikeNode(args[0]) ? args[0].text : undefined;
       const fields =
-        args[1] && ts.isObjectLiteralExpression(args[1]) ? getObjectFields(args[1]) : undefined;
+        args[1] && is.isObjectLiteralExpression(args[1]) ? getObjectFields(args[1]) : undefined;
       if (!tag || !fields) return undefined;
       const body = formatFields(fields, checker, depth + 1);
       return `{ _tag: "${tag}"${body ? `; ${body}` : ""} }`;
@@ -380,19 +383,14 @@ function schemaToType(
   }
 }
 
-function formatFields(fields: Fields, checker: ts.TypeChecker, depth = 0): string {
+function formatFields(fields: Fields, checker: Checker, depth = 0): string {
   return [...fields].map(([key, schema]) => formatField(key, schema, checker, depth)).join("; ");
 }
 
 /** A struct field, written optional (`key?:`) for `Schema.optionalKey` and `Schema.optional`. */
-function formatField(
-  key: string,
-  schema: ts.Expression,
-  checker: ts.TypeChecker,
-  depth: number,
-): string {
+function formatField(key: string, schema: ts.Expression, checker: Checker, depth: number): string {
   const optional =
-    ts.isCallExpression(schema) && isSchemaCall(schema) && calleeName(schema) === "optionalKey"
+    is.isCallExpression(schema) && isSchemaCall(schema) && calleeName(schema) === "optionalKey"
       ? "?"
       : "";
   return `${key}${optional}: ${schemaToType(schema, checker, depth + 1) ?? "unknown"}`;
@@ -403,20 +401,20 @@ function withSuffix(type: string | undefined, suffix: string): string | undefine
 }
 
 function isSchemaNamespace(expression: ts.Expression): boolean {
-  return ts.isIdentifier(expression) && expression.text === "Schema";
+  return is.isIdentifier(expression) && expression.text === "Schema";
 }
 
 function isSchemaCall(call: ts.CallExpression): boolean {
   const callee = call.expression;
   return (
-    (ts.isPropertyAccessExpression(callee) && isSchemaNamespace(callee.expression)) ||
-    ts.isIdentifier(callee)
+    (is.isPropertyAccessExpression(callee) && isSchemaNamespace(callee.expression)) ||
+    is.isIdentifier(callee)
   );
 }
 
 function literalTypeText(expression: ts.Expression): string | undefined {
-  if (ts.isStringLiteralLike(expression)) return JSON.stringify(expression.text);
-  if (ts.isNumericLiteral(expression)) return expression.text;
+  if (is.isStringLiteralLikeNode(expression)) return JSON.stringify(expression.text);
+  if (is.isNumericLiteral(expression)) return expression.text;
   if (expression.kind === ts.SyntaxKind.TrueKeyword) return "true";
   if (expression.kind === ts.SyntaxKind.FalseKeyword) return "false";
   if (expression.kind === ts.SyntaxKind.NullKeyword) return "null";
@@ -426,8 +424,8 @@ function literalTypeText(expression: ts.Expression): string | undefined {
 /** Type of a default value written in `defineElement`'s `props` object. */
 function literalType(expression: ts.Expression | undefined): string | undefined {
   if (!expression) return undefined;
-  if (ts.isStringLiteralLike(expression)) return "string";
-  if (ts.isNumericLiteral(expression)) return "number";
+  if (is.isStringLiteralLikeNode(expression)) return "string";
+  if (is.isNumericLiteral(expression)) return "number";
   if (
     expression.kind === ts.SyntaxKind.TrueKeyword ||
     expression.kind === ts.SyntaxKind.FalseKeyword

@@ -1,4 +1,7 @@
-import ts from "typescript";
+import * as ts from "tsrs/ast";
+import { symbolDeclarationPaths, symbolDeclarations } from "@wc-toolkit/cem-generator-utils";
+import { SymbolFlags } from "tsrs/sync";
+import type { Checker, Program, Symbol as TsSymbol } from "tsrs/sync";
 import type { Package as CemPackage } from "custom-elements-manifest/schema";
 import type { ClassFragment, InternalManifest } from "./types.js";
 
@@ -34,9 +37,10 @@ export class ManifestValidationError extends Error {
 export function validateGeneratedManifest(
   manifest: CemPackage,
   internal: InternalManifest,
-  checker: ts.TypeChecker,
+  checker: Checker,
   sourceFiles: ts.SourceFile[],
   options: ManifestValidationOptions = {},
+  program?: Program,
 ): ValidationFailure[] {
   const failures: ValidationFailure[] = [];
   const invariants = options.invariants ?? "error";
@@ -46,7 +50,7 @@ export function validateGeneratedManifest(
     checkInvariants(manifest, invariants, failures);
   }
   if (exportTypes !== "off") {
-    checkExportedTypes(internal, checker, sourceFiles, exportTypes, failures);
+    checkExportedTypes(internal, checker, sourceFiles, exportTypes, failures, program);
   }
 
   const errors = failures.filter((failure) => failure.severity === "error");
@@ -123,12 +127,15 @@ function checkInvariants(
 
 function checkExportedTypes(
   internal: InternalManifest,
-  checker: ts.TypeChecker,
+  checker: Checker,
   sourceFiles: ts.SourceFile[],
   severity: Exclude<ValidationSeverity, "off">,
   failures: ValidationFailure[],
+  program?: Program,
 ) {
-  const sourceByPath = new Map(sourceFiles.map((sourceFile) => [sourceFile.fileName, sourceFile]));
+  const sourceByPath = new Map<string, ts.SourceFile>(
+    sourceFiles.map((sourceFile) => [sourceFile.fileName, sourceFile]),
+  );
 
   for (const module of internal.modules) {
     const sourceFile = sourceByPath.get(module.source ?? "");
@@ -137,8 +144,8 @@ function checkExportedTypes(
     for (const declaration of module.declarations) {
       const typeNames = collectReferencedTypeNames(declaration);
       for (const typeName of typeNames) {
-        const symbol = checker.resolveName(typeName, sourceFile, ts.SymbolFlags.Type, false);
-        if (!symbol || isExportedFromSource(symbol, sourceFile, checker)) continue;
+        const symbol = checker.resolveName(typeName, SymbolFlags.Type, sourceFile, false);
+        if (!symbol || isExportedFromSource(symbol, sourceFile, checker, program)) continue;
         addFailure(
           failures,
           "manifest.exportTypes",
@@ -174,14 +181,14 @@ function collectReferencedTypeNames(declaration: ClassFragment): string[] {
 }
 
 function isExportedFromSource(
-  symbol: ts.Symbol,
+  symbol: TsSymbol,
   sourceFile: ts.SourceFile,
-  checker: ts.TypeChecker,
+  checker: Checker,
+  program?: Program,
 ): boolean {
-  const resolved = symbol.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(symbol) : symbol;
-  if (resolved.declarations?.some((declaration) => isStandardLibraryDeclaration(declaration)))
-    return true;
-  const moduleSymbol = (sourceFile as ts.SourceFile & { symbol?: ts.Symbol }).symbol;
+  const resolved = symbol.flags & SymbolFlags.Alias ? checker.getAliasedSymbol(symbol) : symbol;
+  if (isStandardLibrarySymbol(resolved, program)) return true;
+  const moduleSymbol = (sourceFile as ts.SourceFile & { symbol?: TsSymbol }).symbol;
   if (
     moduleSymbol &&
     checker
@@ -191,15 +198,30 @@ function isExportedFromSource(
     return true;
   }
   return (
-    resolved.declarations?.some((declaration) => {
+    symbolDeclarations(resolved).some((declaration) => {
       return (ts.getCombinedModifierFlags(declaration) & ts.ModifierFlags.Export) !== 0;
     }) ?? false
   );
 }
 
-function isStandardLibraryDeclaration(declaration: ts.Declaration): boolean {
-  const fileName = declaration.getSourceFile().fileName.replace(/\\/g, "/");
-  return fileName.includes("/typescript/lib/") || fileName.includes("/typescript/lib.");
+const DECLARATION_FILE_PATH = /\.d\.([^/\\.]+\.)?[cm]?ts$/;
+
+/**
+ * Whether a symbol is declared in one of the program's default library files. The program knows
+ * which files those are, wherever the compiler keeps them; without a program the check falls back
+ * to the layout of the bundled TypeScript package.
+ */
+function isStandardLibrarySymbol(symbol: TsSymbol, program?: Program): boolean {
+  if (!program) return symbolDeclarationPaths(symbol).some(isStandardLibraryPath);
+  return symbol.declarations.some(
+    (handle) =>
+      DECLARATION_FILE_PATH.test(handle.path) &&
+      program.getSourceFileMetadataByPath(handle.path)?.isDefaultLibrary === true,
+  );
+}
+
+function isStandardLibraryPath(filePath: string): boolean {
+  return /[^/]*typescript[^/]*\/lib\/lib\.[^/]+\.d\.ts$/i.test(filePath.replace(/\\/g, "/"));
 }
 
 const NON_EXPORTABLE_TYPES = new Set([

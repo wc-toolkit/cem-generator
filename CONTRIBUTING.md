@@ -59,7 +59,6 @@ Run package demos independently:
 
 ```sh
 pnpm demo:core
-pnpm demo:core-utils
 pnpm demo:lit
 ```
 

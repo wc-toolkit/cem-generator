@@ -29,14 +29,19 @@
   },
   "scripts": {
     "test": "node --test tests/*.test.mjs",
-    "demo": "tsx demo/run.ts"
+    "demo": "tsx demo/run.ts",
+    "bench": "node bench/generate.mjs",
+    "bench:compare": "node bench/compare.mjs"
   },
   "dependencies": {
     "@wc-toolkit/cem-generator-utils": "workspace:*",
     "postcss": "^8.5.6",
-    "typescript": "catalog:"
+    "tsrs": "7.1.0-rc.5"
   },
   "devDependencies": {
     "@types/node": "^26.4.1"
+  },
+  "engines": {
+    "node": ">=22.12.0"
   }
 }

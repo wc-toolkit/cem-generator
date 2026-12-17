@@ -1,7 +1,19 @@
-import ts from "typescript";
+import * as ts from "tsrs/ast";
+import * as is from "tsrs/ast/is";
+import type { Checker, Program } from "tsrs/sync";
 import type { Package as CemPackage } from "custom-elements-manifest/schema";
 
 export type TypeParsingMode = "none" | "public" | "all";
+
+/** The TypeScript AST API and its type guards, from the instance that built the program. */
+export type TypeScriptApi = typeof ts & typeof is;
+
+/** Run-wide state for one generation: the TypeScript API, the program, and its checker. */
+export interface ProgramContext {
+  typescript: TypeScriptApi;
+  program: Program;
+  checker: Checker;
+}
 
 export interface OmitInheritedMap {
   members?: string[];
@@ -17,7 +29,8 @@ export interface FileContext {
   filePath: string;
   sourceText: string;
   sourceFile: ts.SourceFile;
-  checker: ts.TypeChecker;
+  checker: Checker;
+  typescript: TypeScriptApi;
   typeParsing: TypeParsingMode;
 }
 
@@ -126,11 +139,11 @@ export interface Plugin {
    * (for example, registration discovered in a different module).
    * Patch semantics are additive-only, matching annotators.
    */
-  afterAllFiles?(manifest: Readonly<InternalManifest>): ManifestPatch;
+  afterAllFiles?(manifest: Readonly<InternalManifest>, context: ProgramContext): ManifestPatch;
   /** Runs after detection and inheritance for cross-cutting enrichment. */
-  afterManifest?(manifest: Readonly<InternalManifest>): ManifestPatch;
+  afterManifest?(manifest: Readonly<InternalManifest>, context: ProgramContext): ManifestPatch;
   /** Runs after the internal manifest has been converted and validated as CEM output. */
-  afterGenerate?(manifest: CemPackage): void;
+  afterGenerate?(manifest: CemPackage, context: ProgramContext): void;
 }
 
 /** Compatibility type for plugins that implement source detection. */
@@ -138,7 +151,7 @@ export type DetectorPlugin = Plugin & { onFile: (context: FileContext) => Manife
 
 /** Compatibility type for plugins that implement final-manifest enrichment. */
 export type AnnotatorPlugin = Plugin & {
-  afterManifest: (manifest: Readonly<InternalManifest>) => ManifestPatch;
+  afterManifest: (manifest: Readonly<InternalManifest>, context: ProgramContext) => ManifestPatch;
 };
 
 /**
