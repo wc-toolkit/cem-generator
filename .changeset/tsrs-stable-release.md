@@ -1,0 +1,32 @@
+---
+"@wc-toolkit/cem-generator": major
+"@wc-toolkit/cem-generator-utils": major
+"@wc-toolkit/cem-generator-bundler": minor
+"@wc-toolkit/cem-generator-cli": minor
+"@wc-toolkit/cem-generator-fast": major
+"@wc-toolkit/cem-generator-lit": major
+"@wc-toolkit/cem-generator-lwc": major
+"@wc-toolkit/cem-generator-preact": major
+"@wc-toolkit/cem-generator-solid": major
+"@wc-toolkit/cem-generator-stencil": major
+"@wc-toolkit/cem-generator-svelte": major
+"@wc-toolkit/cem-generator-vue": major
+---
+
+**Migrate to tsrs.** The generator now uses the `tsrs` Rust compiler and its `tsrs/sync`, `tsrs/ast`, and `tsrs/ast/is` entry points. The `typescript` package is no longer a dependency of any published package. The `compilerPath` option (`--compiler` in the CLI, `CEM_GENERATOR_COMPILER` in the environment) remains available as an override. Generation fails if `tsrs` is not available on the current platform, and the package now declares Node `>=22.12.0`, which is needed to load the native binary path. Exported-type validation asks the program which files are default library files, so standard library types are recognised regardless of compiler. `validateGeneratedManifest()` accepts an optional trailing `program` argument for this; without it the previous path check applies.
+
+**Stable release.** The generator is now on the TypeScript 7.1 compiler client API (`tsrs/sync`, `tsrs/ast`, `tsrs/ast/is`).
+
+Breaking changes:
+
+- `FileContext.checker` is a `Checker` from `tsrs/sync`, and `sourceFile` nodes are AST nodes from `tsrs/ast`. Plugins that used classic `ts.*` APIs must switch to the new entry points.
+- `Symbol.declarations` and `valueDeclaration` are handles; resolve them with `.resolve()` or the new `symbolDeclarations()` / `primaryDeclaration()` helpers exported from `@wc-toolkit/cem-generator-utils`.
+- `generateCemWithProgram()` and the `programResult` field are removed. Each run creates and disposes its own compiler program; watch mode no longer reuses the previous program.
+- `createProgramFromTsConfig()` returns a result that must be disposed with `dispose()`.
+- Union members in parsed types are ordered by the TypeScript 7.1 checker, which can differ from TypeScript 6 output.
+
+Other changes:
+
+- Run-level `ProgramContext` is passed to `afterAllFiles`, `afterManifest`, and `afterGenerate` as a second argument (`typescript`, `program`, `checker`). Hooks that take one argument keep working. `FileContext` also gains `typescript`, so `onFile` plugins can use the same API without importing it.
+- Expanded `parsedType` text is fixed for string literals containing quotes, backslashes or newlines, bigint literals (now keep the `n` suffix), and inline mapped types. A type that appears more than once in one expansion is expanded at each occurrence instead of falling back to its alias name.
+- Checker queries are cached and batched, and declaration files are no longer transferred into JavaScript. Generation is faster on most benchmark fixtures and slower on some; run `pnpm bench:compare` to reproduce.
