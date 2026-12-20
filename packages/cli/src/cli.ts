@@ -6,7 +6,6 @@ import fs from "node:fs";
 import readline from "node:readline/promises";
 import { stdin as input, stdout as output } from "node:process";
 import { spawnSync } from "node:child_process";
-import inquirer from "inquirer";
 import { generateCem, type RunOptions, loadConfig, mergeConfig } from "@wc-toolkit/cem-generator";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -375,6 +374,7 @@ async function promptForModeAndPlugins(pluginNames?: string[]): Promise<{
 }
 
 async function promptForModeWithInput(): Promise<InitMode> {
+  const { default: inquirer } = await import("inquirer");
   if (isInteractiveTerminal()) {
     const { mode } = await inquirer.prompt<{ mode: InitMode }>({
       type: "select",
@@ -397,6 +397,7 @@ async function promptForModeWithInput(): Promise<InitMode> {
 }
 
 async function promptForInstall(): Promise<boolean> {
+  const { default: inquirer } = await import("inquirer");
   if (isInteractiveTerminal()) {
     const { install } = await inquirer.prompt<{ install: boolean }>({
       type: "confirm",
@@ -417,6 +418,7 @@ async function promptForInstall(): Promise<boolean> {
 }
 
 async function promptForPackageManifest(cwd: string): Promise<boolean> {
+  const { default: inquirer } = await import("inquirer");
   const packageJsonPath = path.join(cwd, "package.json");
   if (!fs.existsSync(packageJsonPath)) return false;
 
@@ -544,6 +546,7 @@ async function promptForPluginsAndIntegrations(): Promise<{
   selectedNames: string[];
   selectedIntegrationNames: string[];
 }> {
+  const { default: inquirer } = await import("inquirer");
   if (isInteractiveTerminal()) {
     const { plugin, integrations } = await inquirer.prompt<{
       plugin: string;
@@ -601,6 +604,7 @@ async function promptForInteractiveSelections(): Promise<{
   selectedNames: string[];
   selectedIntegrationNames: string[];
 }> {
+  const { default: inquirer } = await import("inquirer");
   const { mode, plugin, integrations } = await inquirer.prompt<{
     mode: InitMode;
     plugin: string;
