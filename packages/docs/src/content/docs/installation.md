@@ -5,6 +5,8 @@ description: Install and set up cem-generator in a component library project.
 
 Get started generating a CEM in minutes by following these steps.
 
+Requires Node.js 22.12 or later.
+
 ## Install the core package
 
 ```bash

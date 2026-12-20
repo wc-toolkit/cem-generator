@@ -47,8 +47,7 @@ and fragment contracts.
 ## Reusable Sessions
 
 Use `createGeneratorSession()` when the same project will be generated more than
-once. The session retains the previous TypeScript program so later generations
-can reuse TypeScript's project state.
+once. Each generation creates and disposes its own TypeScript program.
 
 ```ts
 import { createGeneratorSession } from "@wc-toolkit/cem-generator";
@@ -101,7 +100,7 @@ Watch behavior:
 - The initial generation runs before `ready` resolves.
 - Changes to JavaScript, TypeScript, and CSS source files trigger regeneration.
 - Changes are debounced by 120ms by default.
-- The TypeScript program is reused between generations.
+- Each generation creates a new TypeScript program.
 - `watch.close()` stops the file watcher; `session.close()` also stops it.
 - A failed initial generation rejects `ready`; later failures go to `onError`.
 

@@ -35,7 +35,7 @@ export interface GeneratorWatchHandle {
 }
 
 export interface GeneratorSession {
-  /** Generates a manifest and retains its TypeScript program for reuse. */
+  /** Generates a manifest. */
   generate(): CemPackage;
   /** Generates once, then watches source files for subsequent changes. */
   watch(options: GeneratorWatchOptions): GeneratorWatchHandle;
