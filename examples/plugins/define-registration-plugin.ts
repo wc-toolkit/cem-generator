@@ -1,5 +1,5 @@
-import * as ts from "typescript/ast";
-import * as is from "typescript/ast/is";
+import * as ts from "tsrs/ast";
+import * as is from "tsrs/ast/is";
 import type { DetectorPlugin, FileContext, ManifestFragment } from "@wc-toolkit/cem-generator";
 
 /**

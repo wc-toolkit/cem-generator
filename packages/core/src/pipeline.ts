@@ -143,10 +143,9 @@ export interface RunOptions {
   /** Type expansion policy. @default "public" */
   typeParsing?: "none" | "public" | "all";
   /**
-   * Override the compiler server executable. The generator uses `tsrs` by default and falls back
-   * to the server bundled with `typescript` when `tsrs` is unavailable. This option, the
-   * `CEM_GENERATOR_COMPILER` environment variable, and `withCompilerPath` all take precedence over
-   * the default.
+   * Override the compiler server executable. The generator uses `tsrs` by default. This option,
+   * the `CEM_GENERATOR_COMPILER` environment variable, and `withCompilerPath` all take precedence
+   * over the default.
    */
   compilerPath?: string;
 }

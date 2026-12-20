@@ -52,7 +52,7 @@ Every hook after `onFile` receives a `ProgramContext` as its second argument. It
 ```ts
 interface ProgramContext {
   typescript: TypeScriptApi; // the same API as FileContext.typescript
-  program: Program; // the run's TypeScript program, from typescript/sync
+  program: Program; // the run's TypeScript program, from tsrs/sync
   checker: Checker; // the same checker as FileContext.checker
 }
 ```
@@ -120,12 +120,12 @@ export const myFrameworkPlugin = (): DetectorPlugin => ({
 
 ## TypeScript AST Analysis
 
-Analyze classes with the TypeScript 7.1 client API. AST node types and enums come from `typescript/ast`, type guards from `typescript/ast/is`, and checker types from `typescript/sync`. Use the `checker` from `FileContext` rather than creating your own program. Inside a plugin, `context.typescript` gives you the same API the generator uses, so you can skip importing `typescript/ast` yourself. A separate import works only when it resolves to the same TypeScript copy as cem-generator, so prefer `context.typescript`:
+Analyze classes with the TypeScript 7.1 client API. AST node types and enums come from `tsrs/ast`, type guards from `tsrs/ast/is`, and checker types from `tsrs/sync`. Use the `checker` from `FileContext` rather than creating your own program. Inside a plugin, `context.typescript` gives you the same API the generator uses, so you can skip importing `tsrs/ast` yourself. A separate import works only when it resolves to the same tsrs copy as cem-generator, so prefer `context.typescript`:
 
 ```ts
-import * as ts from "typescript/ast";
-import * as is from "typescript/ast/is";
-import type { Checker } from "typescript/sync";
+import * as ts from "tsrs/ast";
+import * as is from "tsrs/ast/is";
+import type { Checker } from "tsrs/sync";
 import { getDecorators } from "@wc-toolkit/cem-generator-utils";
 
 function isMyFrameworkComponent(node: ts.ClassDeclaration, checker: Checker): boolean {
@@ -195,9 +195,9 @@ function extractAttributes(node: ts.ClassDeclaration): ClassFragment["attributes
 
 ```ts
 // my-plugin.ts
-import * as ts from "typescript/ast";
-import * as is from "typescript/ast/is";
-import type { Checker } from "typescript/sync";
+import * as ts from "tsrs/ast";
+import * as is from "tsrs/ast/is";
+import type { Checker } from "tsrs/sync";
 import { getDecorators } from "@wc-toolkit/cem-generator-utils";
 import type {
   DetectorPlugin,

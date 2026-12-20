@@ -140,9 +140,7 @@ CEM_GENERATOR_COMPILER=node_modules/@tsrs/darwin-arm64/tsrs cem generate
 ```
 
 Every compiler client in a run uses the chosen executable, including the one used to parse
-documentation snippets. To use the bundled TypeScript server instead of `tsrs`, point the override
-at the server binary in your `typescript` platform package, for example
-`node_modules/@typescript/darwin-arm64/tsc`.
+documentation snippets.
 
 ## Inheritance Options
 

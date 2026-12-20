@@ -32,7 +32,7 @@
     "provenance": true
   },
   "scripts": {
-    "build": "tsc",
+    "build": "tsrs",
     "test": "node --test tests/*.test.mjs",
     "dev": "tsx src/cli.ts",
     "demo": "node dist/cli.js generate --tsconfig ../../examples/tsconfig.json --output ../../examples/custom-elements-demo.json --conflict-policy last-wins"
@@ -45,6 +45,7 @@
     "inquirer": "^14.2.2"
   },
   "devDependencies": {
-    "@types/node": "^26.4.1"
+    "@types/node": "^26.4.1",
+    "tsrs": "7.1.0"
   }
 }

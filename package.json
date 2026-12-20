@@ -9,7 +9,7 @@
     "packages/docs"
   ],
   "scripts": {
-    "build": "tsc -b",
+    "build": "tsrs -b",
     "lint": "oxlint packages",
     "lint:fix": "oxlint packages --fix",
     "format": "oxfmt packages",
@@ -50,9 +50,8 @@
     "custom-elements-manifest": "^2.1.0",
     "oxfmt": "^0.68.0",
     "oxlint": "^1.83.0",
-    "ts-node": "^10.9.2",
     "tsx": "^4.23.13",
-    "typescript": "catalog:"
+    "tsrs": "7.1.0"
   },
   "homepage": "https://cem-generator.wc-toolkit.com/"
 }
