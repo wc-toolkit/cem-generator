@@ -40,5 +40,8 @@
   },
   "devDependencies": {
     "lwc": "^9.5.3"
+  },
+  "engines": {
+    "node": ">=22.12.0"
   }
 }

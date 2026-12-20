@@ -40,5 +40,8 @@
   "devDependencies": {
     "preact": "^10.27.2",
     "preact-custom-element": "^4.3.0"
+  },
+  "engines": {
+    "node": ">=22.12.0"
   }
 }

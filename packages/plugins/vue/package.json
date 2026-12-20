@@ -39,5 +39,8 @@
   },
   "devDependencies": {
     "vue": "^3.5.0"
+  },
+  "engines": {
+    "node": ">=22.12.0"
   }
 }

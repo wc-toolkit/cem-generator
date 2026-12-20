@@ -209,7 +209,7 @@ const DECLARATION_FILE_PATH = /\.d\.([^/\\.]+\.)?[cm]?ts$/;
 /**
  * Whether a symbol is declared in one of the program's default library files. The program knows
  * which files those are, wherever the compiler keeps them; without a program the check falls back
- * to the layout of the bundled TypeScript package.
+ * to the layout of the bundled tsrs platform package.
  */
 function isStandardLibrarySymbol(symbol: TsSymbol, program?: Program): boolean {
   if (!program) return symbolDeclarationPaths(symbol).some(isStandardLibraryPath);
@@ -221,7 +221,7 @@ function isStandardLibrarySymbol(symbol: TsSymbol, program?: Program): boolean {
 }
 
 function isStandardLibraryPath(filePath: string): boolean {
-  return /[^/]*typescript[^/]*\/lib\/lib\.[^/]+\.d\.ts$/i.test(filePath.replace(/\\/g, "/"));
+  return /@tsrs\/[^/]+\/lib\.[^/]+\.d\.ts$/.test(filePath.replace(/\\/g, "/"));
 }
 
 const NON_EXPORTABLE_TYPES = new Set([

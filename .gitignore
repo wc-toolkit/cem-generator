@@ -12,6 +12,6 @@ dist/
 **/.DS_Store
 
 custom-elements.json
-examples/custom-elements.json
+examples/custom-elements*.json
 packages/core/demo/custom-elements.json
 packages/plugins/lit/demo/custom-elements.json

@@ -139,7 +139,10 @@ export function getParsedTypeText(node: ts.Node, checker: Checker): string | und
     if (cachedByChecker?.has(checker)) return cachedByChecker.get(checker);
     const type = typeAtLocation(node, checker);
     const expanded = getParsedTypeTextFromType(type, checker);
-    const result = expanded || undefined;
+    const ordered = annotation
+      ? orderStringLiteralsBySource(expanded, annotation, checker)
+      : expanded;
+    const result = ordered || undefined;
     const byChecker = parsedTypeTextCache.get(node) ?? new WeakMap<Checker, string | undefined>();
     byChecker.set(checker, result);
     parsedTypeTextCache.set(node, byChecker);
@@ -147,6 +150,59 @@ export function getParsedTypeText(node: ts.Node, checker: Checker): string | und
   } catch {
     return undefined;
   }
+}
+
+function orderStringLiteralsBySource(
+  text: string,
+  annotation: ts.TypeNode,
+  checker: Checker,
+): string {
+  const sourceOrder: string[] = [];
+  collectSourceStringLiterals(annotation, checker, sourceOrder, new Set());
+  const parts = splitUnion(text)
+    .map((part) => part.trim())
+    .filter(Boolean);
+  const slots = parts.flatMap((part, index) => (isStringLiteralText(part) ? [index] : []));
+  if (sourceOrder.length < 2 || slots.length < 2) return text;
+  const rank = (part: string) => {
+    const index = sourceOrder.indexOf(part);
+    return index < 0 ? sourceOrder.length : index;
+  };
+  const sorted = slots.map((slot) => parts[slot]).sort((a, b) => rank(a) - rank(b));
+  slots.forEach((slot, index) => {
+    parts[slot] = sorted[index];
+  });
+  return parts.join(" | ");
+}
+
+function collectSourceStringLiterals(
+  node: ts.Node,
+  checker: Checker,
+  out: string[],
+  seen: Set<ts.Node>,
+): void {
+  if (seen.has(node)) return;
+  seen.add(node);
+  if (is.isUnionTypeNode(node)) {
+    for (const member of node.types) collectSourceStringLiterals(member, checker, out, seen);
+  } else if (is.isParenthesizedTypeNode(node)) {
+    collectSourceStringLiterals(node.type, checker, out, seen);
+  } else if (is.isLiteralTypeNode(node)) {
+    if (is.isStringLiteral(node.literal)) out.push(formatStringLiteral(node.literal.text));
+  } else if (is.isTypeReferenceNode(node)) {
+    const local = checker.getSymbolAtLocation(node.typeName);
+    const symbol =
+      local && local.flags & SymbolFlags.Alias ? checker.getAliasedSymbol(local) : local;
+    for (const declaration of symbolDeclarations(symbol, [ts.SyntaxKind.TypeAliasDeclaration])) {
+      if (is.isTypeAliasDeclaration(declaration)) {
+        collectSourceStringLiterals(declaration.type, checker, out, seen);
+      }
+    }
+  }
+}
+
+function isStringLiteralText(part: string): boolean {
+  return part.length >= 2 && part.startsWith("'") && part.endsWith("'");
 }
 
 function isOpaqueTypeReference(node: ts.TypeNode, checker: Checker): boolean {

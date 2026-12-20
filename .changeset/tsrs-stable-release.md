@@ -3,9 +3,10 @@
 "@wc-toolkit/cem-generator-utils": major
 "@wc-toolkit/cem-generator-bundler": minor
 "@wc-toolkit/cem-generator-cli": minor
+"@wc-toolkit/cem-generator-effect-ui": minor
 "@wc-toolkit/cem-generator-fast": major
 "@wc-toolkit/cem-generator-lit": major
-"@wc-toolkit/cem-generator-lwc": major
+"@wc-toolkit/cem-generator-lwc": minor
 "@wc-toolkit/cem-generator-preact": major
 "@wc-toolkit/cem-generator-solid": major
 "@wc-toolkit/cem-generator-stencil": major
@@ -23,7 +24,7 @@ Breaking changes:
 - `Symbol.declarations` and `valueDeclaration` are handles; resolve them with `.resolve()` or the new `symbolDeclarations()` / `primaryDeclaration()` helpers exported from `@wc-toolkit/cem-generator-utils`.
 - `generateCemWithProgram()` and the `programResult` field are removed. Each run creates and disposes its own compiler program; watch mode no longer reuses the previous program.
 - `createProgramFromTsConfig()` returns a result that must be disposed with `dispose()`.
-- Union members in parsed types are ordered by the TypeScript 7.1 checker, which can differ from TypeScript 6 output.
+- String literal union members in parsed types keep the order they are written in the source. Other union member order follows the TypeScript 7.1 checker and can differ from TypeScript 6 output.
 
 Other changes:
 

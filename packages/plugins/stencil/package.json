@@ -36,5 +36,8 @@
     "@wc-toolkit/cem-generator": "workspace:*",
     "@wc-toolkit/cem-generator-utils": "workspace:*",
     "tsrs": "7.1.0"
+  },
+  "engines": {
+    "node": ">=22.12.0"
   }
 }

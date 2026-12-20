@@ -14,6 +14,9 @@ importers:
       '@types/node':
         specifier: ^26.4.1
         version: 26.4.1
+      lit:
+        specifier: ^3.3.3
+        version: 3.3.3
       oxfmt:
         specifier: ^0.68.0
         version: 0.68.0(svelte@5.57.0)

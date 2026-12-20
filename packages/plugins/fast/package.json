@@ -39,5 +39,8 @@
   },
   "devDependencies": {
     "@microsoft/fast-element": "^3.0.2"
+  },
+  "engines": {
+    "node": ">=22.12.0"
   }
 }
