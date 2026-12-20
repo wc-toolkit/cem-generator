@@ -29,4 +29,4 @@ Other changes:
 
 - Run-level `ProgramContext` is passed to `afterAllFiles`, `afterManifest`, and `afterGenerate` as a second argument (`typescript`, `program`, `checker`). Hooks that take one argument keep working. `FileContext` also gains `typescript`, so `onFile` plugins can use the same API without importing it.
 - Expanded `parsedType` text is fixed for string literals containing quotes, backslashes or newlines, bigint literals (now keep the `n` suffix), and inline mapped types. A type that appears more than once in one expansion is expanded at each occurrence instead of falling back to its alias name.
-- Checker queries are cached and batched, and declaration files are no longer transferred into JavaScript. Generation is faster on most benchmark fixtures and slower on some; run `pnpm bench:compare` to reproduce.
+- Checker queries are cached and batched, and declaration files are no longer transferred into JavaScript.
