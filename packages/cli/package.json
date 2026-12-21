@@ -38,8 +38,8 @@
     "demo": "node dist/cli.js generate --tsconfig ../../examples/tsconfig.json --output ../../examples/custom-elements-demo.json --conflict-policy last-wins"
   },
   "dependencies": {
-    "@wc-toolkit/cem-generator": "workspace:*",
     "@inquirer/prompts": "^10.0.1",
+    "@wc-toolkit/cem-generator": "workspace:*",
     "commander": "^15.1.0"
   },
   "devDependencies": {
