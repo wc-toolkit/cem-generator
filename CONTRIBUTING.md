@@ -4,7 +4,7 @@ This repo is a TypeScript monorepo managed with workspace packages under `packag
 
 ## Prerequisites
 
-- Node.js 20+
+- Node.js 22.22.2, 24.15.0, or 26.0.0 or later (the `.nvmrc` pins 24)
 - `pnpm` (preferred) or `npm`
 
 ## Install

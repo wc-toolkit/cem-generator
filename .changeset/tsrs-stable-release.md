@@ -1,8 +1,8 @@
 ---
 "@wc-toolkit/cem-generator": major
 "@wc-toolkit/cem-generator-utils": major
-"@wc-toolkit/cem-generator-bundler": minor
-"@wc-toolkit/cem-generator-cli": minor
+"@wc-toolkit/cem-generator-bundler": major
+"@wc-toolkit/cem-generator-cli": major
 "@wc-toolkit/cem-generator-effect-ui": minor
 "@wc-toolkit/cem-generator-fast": major
 "@wc-toolkit/cem-generator-lit": major
