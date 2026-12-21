@@ -9,7 +9,7 @@
     "packages/docs"
   ],
   "scripts": {
-    "build": "tsc -b",
+    "build": "tsrs -b",
     "lint": "oxlint packages",
     "lint:fix": "oxlint packages --fix",
     "format": "oxfmt packages",
@@ -19,7 +19,6 @@
     "docs:build": "pnpm --filter @wc-toolkit/cem-generator-docs build",
     "docs:preview": "pnpm --filter @wc-toolkit/cem-generator-docs preview",
     "demo:core": "pnpm --filter @wc-toolkit/cem-generator demo",
-    "demo:core-utils": "pnpm --filter @wc-toolkit/cem-generator-utils demo",
     "demo:lit": "pnpm --filter @wc-toolkit/cem-generator-lit demo",
     "demo:fast": "pnpm --filter @wc-toolkit/cem-generator-fast demo",
     "demo:stencil": "pnpm --filter @wc-toolkit/cem-generator-stencil demo",
@@ -45,13 +44,11 @@
   "devDependencies": {
     "@changesets/cli": "^2.29.7",
     "@types/node": "^26.4.1",
-    "ajv": "^8.20.0",
-    "custom-elements-manifest": "^2.1.0",
+    "lit": "^3.3.3",
     "oxfmt": "^0.68.0",
     "oxlint": "^1.83.0",
-    "ts-node": "^10.9.2",
     "tsx": "^4.23.13",
-    "typescript": "catalog:"
+    "tsrs": "7.1.0"
   },
   "homepage": "https://cem-generator.wc-toolkit.com/"
 }

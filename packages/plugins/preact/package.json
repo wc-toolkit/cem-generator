@@ -35,10 +35,13 @@
   "dependencies": {
     "@wc-toolkit/cem-generator": "workspace:*",
     "@wc-toolkit/cem-generator-utils": "workspace:*",
-    "typescript": "catalog:"
+    "tsrs": "7.1.0"
   },
   "devDependencies": {
     "preact": "^10.27.2",
     "preact-custom-element": "^4.3.0"
+  },
+  "engines": {
+    "node": "^22.22.2 || ^24.15.0 || >=26.0.0"
   }
 }

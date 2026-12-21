@@ -94,6 +94,13 @@ export default defineConfig({
             { label: "Effect UI Plugin", link: "/plugins/effect-ui/" },
           ],
         },
+        {
+          label: "Migration",
+          items: [
+            { label: "Overview", link: "/migration/" },
+            { label: "Migrating to 1.0", link: "/migration/v1/" },
+          ],
+        },
       ],
       social: {
         github: "https://github.com/wc-toolkit",

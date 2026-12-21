@@ -11,5 +11,5 @@ framework plugins: JSDoc extraction, type parsing, and inheritance resolution.
 - `src/index.ts`: package exports
 
 Keep utilities framework-neutral. Changes here can affect every detector, so
-validate with `pnpm test:core` and `pnpm build`, even when the edit is local.
+validate with `pnpm test:core`, this package's own `pnpm test` (in `tests/`), and `pnpm build`, even when the edit is local.
 Prefer extending existing helpers over duplicating parsing logic in a plugin.

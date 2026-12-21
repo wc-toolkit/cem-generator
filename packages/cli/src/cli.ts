@@ -6,13 +6,7 @@ import fs from "node:fs";
 import readline from "node:readline/promises";
 import { stdin as input, stdout as output } from "node:process";
 import { spawnSync } from "node:child_process";
-import inquirer from "inquirer";
-import {
-  generateCemWithProgram,
-  type RunOptions,
-  loadConfig,
-  mergeConfig,
-} from "@wc-toolkit/cem-generator";
+import { generateCem, type RunOptions, loadConfig, mergeConfig } from "@wc-toolkit/cem-generator";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -94,6 +88,7 @@ program
   .command("generate")
   .description("Generate a Custom Elements Manifest")
   .option("--tsconfig <path>", "Path to tsconfig.json", "./tsconfig.json")
+  .option("--compiler <path>", "Override the compiler server executable (default is tsrs)")
   .option("-c, --config <path>", "Path to cem-generator config file (auto-detected if omitted)")
   .option("-o, --output <path>", "Output file path")
   .option("--include <patterns...>", "Glob patterns to include")
@@ -126,6 +121,10 @@ program
 
       if (options.deprecatedLast) {
         cliOptions.deprecatedLast = true;
+      }
+
+      if (options.compiler) {
+        cliOptions.compilerPath = path.resolve(options.compiler);
       }
 
       if (options.validateExportedTypes) {
@@ -177,15 +176,13 @@ program
       const outputPath = path.resolve(
         options.output ?? mergedOptions.filePath ?? "./custom-elements.json",
       );
-      let previousProgram: Parameters<typeof generateCemWithProgram>[1];
       const generate = () => {
-        const result = generateCemWithProgram(mergedOptions, previousProgram);
-        previousProgram = result.programResult.program;
+        const manifest = generateCem(mergedOptions);
         const outputDir = path.dirname(outputPath);
         if (!fs.existsSync(outputDir)) {
           fs.mkdirSync(outputDir, { recursive: true });
         }
-        fs.writeFileSync(outputPath, JSON.stringify(result.manifest, null, 2) + "\n", "utf-8");
+        fs.writeFileSync(outputPath, JSON.stringify(manifest, null, 2) + "\n", "utf-8");
         console.log(`Generated manifest at ${outputPath}`);
       };
 
@@ -374,17 +371,15 @@ async function promptForModeAndPlugins(pluginNames?: string[]): Promise<{
 }
 
 async function promptForModeWithInput(): Promise<InitMode> {
+  const { select } = await import("@inquirer/prompts");
   if (isInteractiveTerminal()) {
-    const { mode } = await inquirer.prompt<{ mode: InitMode }>({
-      type: "select",
-      name: "mode",
+    return select<InitMode>({
       message: "How will you run the generator?",
       choices: [
         { name: "CLI", value: "cli" },
         { name: "Code", value: "code" },
       ],
     });
-    return mode;
   }
 
   const prompt = readline.createInterface({ input, output });
@@ -396,14 +391,12 @@ async function promptForModeWithInput(): Promise<InitMode> {
 }
 
 async function promptForInstall(): Promise<boolean> {
+  const { confirm } = await import("@inquirer/prompts");
   if (isInteractiveTerminal()) {
-    const { install } = await inquirer.prompt<{ install: boolean }>({
-      type: "confirm",
-      name: "install",
+    return confirm({
       message: "Install selected plugin packages now?",
       default: true,
     });
-    return install;
   }
 
   const prompt = readline.createInterface({ input, output });
@@ -416,17 +409,15 @@ async function promptForInstall(): Promise<boolean> {
 }
 
 async function promptForPackageManifest(cwd: string): Promise<boolean> {
+  const { confirm } = await import("@inquirer/prompts");
   const packageJsonPath = path.join(cwd, "package.json");
   if (!fs.existsSync(packageJsonPath)) return false;
 
   if (isInteractiveTerminal()) {
-    const { addManifest } = await inquirer.prompt<{ addManifest: boolean }>({
-      type: "confirm",
-      name: "addManifest",
+    return confirm({
       message: `Add "customElements": "${DEFAULT_MANIFEST_PATH.slice(2)}" to package.json?`,
       default: false,
     });
-    return addManifest;
   }
 
   const prompt = readline.createInterface({ input, output });
@@ -543,27 +534,19 @@ async function promptForPluginsAndIntegrations(): Promise<{
   selectedNames: string[];
   selectedIntegrationNames: string[];
 }> {
+  const { select, checkbox } = await import("@inquirer/prompts");
   if (isInteractiveTerminal()) {
-    const { plugin, integrations } = await inquirer.prompt<{
-      plugin: string;
-      integrations: string[];
-    }>([
-      {
-        type: "select",
-        name: "plugin",
-        message: "What library are you using to author your web components?",
-        choices: LIBRARY_CHOICES.map((plugin) => ({ name: plugin.name, value: plugin.name })),
-      },
-      {
-        type: "checkbox",
-        name: "integrations",
-        message: "Which integrations would you like to include?",
-        choices: INTEGRATION_CHOICES.map((integration) => ({
-          name: integration.label,
-          value: integration.name,
-        })),
-      },
-    ]);
+    const plugin = await select({
+      message: "What library are you using to author your web components?",
+      choices: LIBRARY_CHOICES.map((plugin) => ({ name: plugin.name, value: plugin.name })),
+    });
+    const integrations = await checkbox({
+      message: "Which integrations would you like to include?",
+      choices: INTEGRATION_CHOICES.map((integration) => ({
+        name: integration.label,
+        value: integration.name,
+      })),
+    });
     return { selectedNames: [plugin], selectedIntegrationNames: integrations };
   }
 
@@ -600,36 +583,25 @@ async function promptForInteractiveSelections(): Promise<{
   selectedNames: string[];
   selectedIntegrationNames: string[];
 }> {
-  const { mode, plugin, integrations } = await inquirer.prompt<{
-    mode: InitMode;
-    plugin: string;
-    integrations: string[];
-  }>([
-    {
-      type: "select",
-      name: "mode",
-      message: "How will you run the generator?",
-      choices: [
-        { name: "CLI", value: "cli" },
-        { name: "Code", value: "code" },
-      ],
-    },
-    {
-      type: "select",
-      name: "plugin",
-      message: "What library are you using to author your web components?",
-      choices: LIBRARY_CHOICES.map((plugin) => ({ name: plugin.name, value: plugin.name })),
-    },
-    {
-      type: "checkbox",
-      name: "integrations",
-      message: "Which integrations would you like to include?",
-      choices: INTEGRATION_CHOICES.map((integration) => ({
-        name: integration.label,
-        value: integration.name,
-      })),
-    },
-  ]);
+  const { select, checkbox } = await import("@inquirer/prompts");
+  const mode = await select<InitMode>({
+    message: "How will you run the generator?",
+    choices: [
+      { name: "CLI", value: "cli" },
+      { name: "Code", value: "code" },
+    ],
+  });
+  const plugin = await select({
+    message: "What library are you using to author your web components?",
+    choices: LIBRARY_CHOICES.map((plugin) => ({ name: plugin.name, value: plugin.name })),
+  });
+  const integrations = await checkbox({
+    message: "Which integrations would you like to include?",
+    choices: INTEGRATION_CHOICES.map((integration) => ({
+      name: integration.label,
+      value: integration.name,
+    })),
+  });
 
   return { mode, selectedNames: [plugin], selectedIntegrationNames: integrations };
 }

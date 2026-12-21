@@ -196,7 +196,7 @@ fs.writeFileSync("custom-elements.json", JSON.stringify(manifest, null, 2));
 ### Programmatic watch mode
 
 Use a generator session when an application needs to regenerate the manifest as
-source files change. The session reuses its TypeScript program between runs.
+source files change. Each run creates its own TypeScript program.
 
 ```ts
 import { createGeneratorSession } from "@wc-toolkit/cem-generator";

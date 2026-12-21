@@ -36,9 +36,12 @@
   "dependencies": {
     "@wc-toolkit/cem-generator": "workspace:*",
     "@wc-toolkit/cem-generator-utils": "workspace:*",
-    "typescript": "^6.0.3"
+    "tsrs": "7.1.0"
   },
   "devDependencies": {
     "lwc": "^9.5.3"
+  },
+  "engines": {
+    "node": "^22.22.2 || ^24.15.0 || >=26.0.0"
   }
 }

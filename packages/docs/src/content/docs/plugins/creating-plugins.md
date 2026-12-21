@@ -41,11 +41,23 @@ interface Plugin {
   name: string;
   shouldAnalyze?(sourceText: string, filePath: string): boolean;
   onFile?(context: FileContext): ManifestFragment;
-  afterAllFiles?(manifest: Readonly<InternalManifest>): ManifestPatch;
-  afterManifest?(manifest: Readonly<InternalManifest>): ManifestPatch;
-  afterGenerate?(manifest: Package): void;
+  afterAllFiles?(manifest: Readonly<InternalManifest>, context: ProgramContext): ManifestPatch;
+  afterManifest?(manifest: Readonly<InternalManifest>, context: ProgramContext): ManifestPatch;
+  afterGenerate?(manifest: Package, context: ProgramContext): void;
 }
 ```
+
+Every hook after `onFile` receives a `ProgramContext` as its second argument. It is shared by the whole run:
+
+```ts
+interface ProgramContext {
+  typescript: TypeScriptApi; // the same API as FileContext.typescript
+  program: Program; // the run's TypeScript program, from tsrs/sync
+  checker: Checker; // the same checker as FileContext.checker
+}
+```
+
+Use it for cross-file questions, such as resolving a symbol declared in another module. `onFile` gets the same API as `context.typescript` and the same checker, through `FileContext`.
 
 `onFile` and `afterAllFiles` are detector hooks. `afterManifest` is the
 final-manifest enrichment hook and runs after detection and inheritance. A
@@ -91,8 +103,8 @@ export const myFrameworkPlugin = (): DetectorPlugin => ({
     const fragments: ManifestFragment = {};
 
     // Visit all class declarations in the file
-    ts.forEachChild(sourceFile, (node) => {
-      if (!ts.isClassDeclaration(node) || !node.name) return;
+    sourceFile.forEachChild((node) => {
+      if (!is.isClassDeclaration(node) || !node.name) return;
 
       // Check if class matches your framework (extends base, has decorator, etc.)
       if (!isMyFrameworkComponent(node, checker)) return;
@@ -108,12 +120,15 @@ export const myFrameworkPlugin = (): DetectorPlugin => ({
 
 ## TypeScript AST Analysis
 
-Use TypeScript's compiler API to analyze classes:
+Analyze classes with the TypeScript 7.1 client API. AST node types and enums come from `tsrs/ast`, type guards from `tsrs/ast/is`, and checker types from `tsrs/sync`. Use the `checker` from `FileContext` rather than creating your own program. Inside a plugin, `context.typescript` gives you the same API the generator uses, so you can skip importing `tsrs/ast` yourself. A separate import works only when it resolves to the same tsrs copy as cem-generator, so prefer `context.typescript`:
 
 ```ts
-import ts from "typescript";
+import * as ts from "tsrs/ast";
+import * as is from "tsrs/ast/is";
+import type { Checker } from "tsrs/sync";
+import { getDecorators } from "@wc-toolkit/cem-generator-utils";
 
-function isMyFrameworkComponent(node: ts.ClassDeclaration, checker: ts.TypeChecker): boolean {
+function isMyFrameworkComponent(node: ts.ClassDeclaration, checker: Checker): boolean {
   // Check for base class
   const heritage = node.heritageClauses?.[0]?.types;
   if (heritage) {
@@ -125,7 +140,7 @@ function isMyFrameworkComponent(node: ts.ClassDeclaration, checker: ts.TypeCheck
   }
 
   // Check for decorator
-  const decorators = ts.getDecorators?.(node);
+  const decorators = getDecorators(node);
   if (decorators?.some((d) => d.expression.getText().includes("MyDecorator"))) return true;
 
   return false;
@@ -133,7 +148,7 @@ function isMyFrameworkComponent(node: ts.ClassDeclaration, checker: ts.TypeCheck
 
 function extractClassFragment(
   node: ts.ClassDeclaration,
-  checker: ts.TypeChecker,
+  checker: Checker,
   sourceFile: ts.SourceFile,
   filePath: string,
 ): ClassFragment {
@@ -180,7 +195,10 @@ function extractAttributes(node: ts.ClassDeclaration): ClassFragment["attributes
 
 ```ts
 // my-plugin.ts
-import ts from "typescript";
+import * as ts from "tsrs/ast";
+import * as is from "tsrs/ast/is";
+import type { Checker } from "tsrs/sync";
+import { getDecorators } from "@wc-toolkit/cem-generator-utils";
 import type {
   DetectorPlugin,
   FileContext,
@@ -199,11 +217,9 @@ export const mySimplePlugin = (): DetectorPlugin => ({
     const { sourceFile, checker, filePath } = context;
     const fragments: ManifestFragment = {};
 
-    ts.forEachChild(sourceFile, (node) => {
-      if (!ts.isClassDeclaration(node) || !node.name) return;
-      if (
-        !ts.getDecorators?.(node)?.some((d) => d.expression.getText().includes("SimpleComponent"))
-      )
+    sourceFile.forEachChild((node) => {
+      if (!is.isClassDeclaration(node) || !node.name) return;
+      if (!getDecorators(node)?.some((d) => d.expression.getText().includes("SimpleComponent")))
         return;
 
       const className = node.name.text;
@@ -219,15 +235,12 @@ export const mySimplePlugin = (): DetectorPlugin => ({
   },
 });
 
-function extractMembers(
-  node: ts.ClassDeclaration,
-  checker: ts.TypeChecker,
-): ClassFragment["members"] {
+function extractMembers(node: ts.ClassDeclaration, checker: Checker): ClassFragment["members"] {
   const members: ClassFragment["members"] = [];
 
   for (const member of node.members) {
-    if (!ts.isPropertyDeclaration(member) || !member.name) continue;
-    if (!ts.isIdentifier(member.name)) continue;
+    if (!is.isPropertyDeclaration(member) || !member.name) continue;
+    if (!is.isIdentifier(member.name)) continue;
 
     const propName = member.name.text;
     const type = member.type
