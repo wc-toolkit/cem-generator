@@ -75,6 +75,43 @@ test("generate uses the file path from config when the CLI flag is omitted", () 
   assert.equal(fs.existsSync(path.join(projectDir, "custom-elements.json")), false);
 });
 
+test("generate uses tsConfigPath from config when the CLI flag is omitted", () => {
+  const projectDir = fs.mkdtempSync(path.join(os.tmpdir(), "cem-generate-tsconfig-"));
+  fs.mkdirSync(path.join(projectDir, "src"), { recursive: true });
+  fs.writeFileSync(
+    path.join(projectDir, "tsconfig.json"),
+    JSON.stringify({ compilerOptions: { target: "ES2022" }, include: ["src/a.ts"] }),
+  );
+  fs.writeFileSync(
+    path.join(projectDir, "tsconfig.lib.json"),
+    JSON.stringify({ compilerOptions: { target: "ES2022" }, include: ["src/b.ts"] }),
+  );
+  fs.writeFileSync(
+    path.join(projectDir, "src/a.ts"),
+    'export class AElement extends HTMLElement {}\ncustomElements.define("x-a", AElement);\n',
+  );
+  fs.writeFileSync(
+    path.join(projectDir, "src/b.ts"),
+    'export class BElement extends HTMLElement {}\ncustomElements.define("x-b", BElement);\n',
+  );
+  fs.writeFileSync(
+    path.join(projectDir, "cem-generator.config.mjs"),
+    'export default { tsConfigPath: "./tsconfig.lib.json" };\n',
+  );
+
+  const result = spawnSync(process.execPath, [cliPath, "generate", "--output", "manifest.json"], {
+    cwd: projectDir,
+    encoding: "utf8",
+  });
+
+  assert.equal(result.status, 0, result.stderr);
+  const manifest = JSON.parse(fs.readFileSync(path.join(projectDir, "manifest.json"), "utf8"));
+  const names = manifest.modules.flatMap((module) =>
+    module.declarations.map((declaration) => declaration.name),
+  );
+  assert.deepEqual(names, ["BElement"]);
+});
+
 test("documents init installation option", () => {
   const result = spawnSync(process.execPath, [cliPath, "init", "--help"], {
     encoding: "utf8",

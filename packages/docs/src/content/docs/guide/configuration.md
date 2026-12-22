@@ -1,6 +1,6 @@
 ---
 title: Configuration
-description: All generateCem() options, CLI flags, and config file format.
+description: Overview of generateCem() options, the config file format, and where each option is documented.
 ---
 
 ## Config File
@@ -11,26 +11,19 @@ a custom path via `--config`).
 
 ```js
 // cem-generator.config.mjs
-// Load this object from a custom-elements.json file before configuration.
-const externalCem = loadManifest("./other-manifest.json");
-
 export default {
   // CLI-only: path written by `cem generate`; --output overrides it
   filePath: "./dist/custom-elements.json",
-  // Optional: glob patterns limiting analyzed files
+  // Glob patterns limiting analyzed files
   include: ["src/components/**/*.ts"],
-  // Optional: glob patterns removing files from analysis
+  // Glob patterns removing files from analysis
   exclude: ["**/*.stories.ts", "**/*.test.ts"],
-
-  // Optional: parsed TypeScript type expansion
-  // "none" | "public" (default) | "all"
+  // Parsed type expansion: "none" | "public" (default) | "all"
   typeParsing: "public",
-  // Optional: how to handle detector conflicts
+  // How to handle detector conflicts
   conflictPolicy: "last-wins",
-  // Optional: inheritance materialization
-  inheritance: {
-    externalManifests: [externalCem],
-  },
+  // Inheritance materialization; set false to disable
+  inheritance: false,
 };
 ```
 
@@ -45,7 +38,7 @@ export default {
 
 **Priority order**: The first matching file found is used (in the order above).
 
-### TypeScript Config Files
+#### TypeScript Config Files
 
 To use a `.ts` config file, install `tsx`:
 
@@ -66,59 +59,103 @@ export default {
 } satisfies GeneratorConfig;
 ```
 
-## generateCem() Options
+## Option Overview
 
-```ts
-import { generateCem } from "@wc-toolkit/cem-generator";
+Each option is listed once. Options with a feature page link to it for details.
 
-const manifest = generateCem({
-  // Optional: defaults to ./tsconfig.json
-  tsConfigPath: "./tsconfig.json",
-
-  // Optional: additional plugins beyond built-in vanilla detector
-  plugins: [myPlugin()],
-
-  // Optional: how to handle detector conflicts
-  // "throw" | "last-wins" (default)
-  conflictPolicy: "last-wins",
-
-  // Optional: inheritance materialization
-  // false to disable, or an options object. Manifests must be loaded objects.
-  inheritance: {
-    externalManifests: [externalCem],
-  },
-
-  // Optional: file filtering
-  include: ["src/components/**/*.ts"],
-  exclude: ["**/*.stories.ts", "**/*.test.ts"],
-
-  // Optional: validate the completed manifest during generation
-  validation: {
-    invariants: "error",
-    exportTypes: "error",
-  },
-});
-```
-
-### Option Reference
-
-| Option           | Type                                | Default                                       | Description                                                                                  |
-| ---------------- | ----------------------------------- | --------------------------------------------- | -------------------------------------------------------------------------------------------- |
-| `tsConfigPath`   | `string`                            | `"./tsconfig.json"`                           | Path to TypeScript config. Program created from this config.                                 |
-| `plugins`        | `Plugin[]`                          | `[]`                                          | Additional detector/annotator plugins. Vanilla detector always runs.                         |
-| `conflictPolicy` | `"throw" \| "last-wins"`            | `"last-wins"`                                 | How to resolve when multiple detectors produce different values for same class field.        |
-| `inheritance`    | `false \| InheritancePluginOptions` | `{}`                                          | Built-in inheritance materialization. Set `false` to disable.                                |
-| `include`        | `string[]`                          | `undefined`                                   | Glob patterns limiting analyzed files. Omit for all non-declaration, non-node_modules files. |
-| `exclude`        | `string[]`                          | `undefined`                                   | Glob patterns removing files from analysis. Exclude wins over include.                       |
-| `typeParsing`    | `"none" \| "public" \| "all"`       | `"public"`                                    | Whether to expand parsed types for no APIs, public instance APIs, or all APIs.               |
-| `validation`     | `ManifestValidationOptions`         | `{ invariants: "error", exportTypes: "off" }` | Validate generated manifest invariants and public type exports.                              |
-| `compilerPath`   | `string`                            | `tsrs` (bundled with the package)             | Compiler server executable override. See below.                                              |
+| Option               | Type                                | Default                                       | Details                                              |
+| -------------------- | ----------------------------------- | --------------------------------------------- | ---------------------------------------------------- |
+| `tsConfigPath`       | `string`                            | `"./tsconfig.json"`                           | [Using tsconfig](#using-tsconfig) below              |
+| `include`            | `string[]`                          | `undefined`                                   | [File filtering](#file-filtering) below              |
+| `exclude`            | `string[]`                          | `undefined`                                   | [File filtering](#file-filtering) below              |
+| `plugins`            | `Plugin[]`                          | `[]`                                          | [Creating plugins](/plugins/creating-plugins/)       |
+| `conflictPolicy`     | `"throw" \| "last-wins"`            | `"last-wins"`                                 | [Conflict policy](#conflict-policy) below            |
+| `typeParsing`        | `"none" \| "public" \| "all"`       | `"public"`                                    | [Type parsing](/guide/features/type-parsing/)        |
+| `inheritance`        | `false \| InheritancePluginOptions` | `{}`                                          | [Inheritance](/guide/features/inheritance/)          |
+| `sort`               | `boolean`                           | `true`                                        | [Sorting](/guide/features/sorting/)                  |
+| `deprecatedLast`     | `boolean`                           | `true`                                        | [Sorting](/guide/features/sorting/)                  |
+| `customJsDocTags`    | `boolean \| CustomTagOptions`       | `false`                                       | [Custom JSDoc tags](/guide/features/jsdoc-tags/)     |
+| `modulePathResolver` | `ModulePathResolverOptions`         | `{}`                                          | [Module paths](/guide/features/module-paths/)        |
+| `validation`         | `ManifestValidationOptions`         | `{ invariants: "error", exportTypes: "off" }` | [Generation validation](/guide/features/validation/) |
+| `compilerPath`       | `string`                            | `tsrs` (bundled with the package)             | [Compiler](#compiler) below                          |
 
 `filePath` is a CLI config option and is not passed to `generateCem()`. It
 controls where `cem generate` writes the returned manifest. Use `--output` to
-override it for one invocation.
+override it for one invocation. See the [CLI page](/guide/cli/#options).
 
-## Choosing a compiler
+## Input Files
+
+### Using tsconfig
+
+A tsconfig is optional. The generator works with plain JavaScript projects and
+projects without TypeScript, but adding one gives more accurate output.
+
+With a tsconfig, the generator builds its program from your project's settings, so
+it reads files, path aliases, and module resolution the same way your build does.
+That matters for inherited members, imported types, and public type expansion,
+which depend on what the compiler can resolve.
+
+The default is `./tsconfig.json` in the working directory, so no config is needed
+when it's there. To use a different file, set `tsConfigPath` in the config file:
+
+```js
+// cem-generator.config.mjs
+export default {
+  tsConfigPath: "./tsconfig.lib.json",
+};
+```
+
+Or pass `--tsconfig` on the command line, which overrides the config file:
+
+```bash
+cem generate --tsconfig tsconfig.lib.json
+```
+
+Without a tsconfig, or when the one at `tsConfigPath` can't be read, the generator
+falls back to `tsconfig.json` in the same directory. If that is also missing, it
+analyzes every `.ts`, `.tsx`, `.js`, `.jsx`, `.mts`, `.cts`, `.mjs`, and `.cjs`
+file under the directory, skipping `node_modules`, `.git`, and `dist`. That
+includes tests and stories, so use `exclude` to drop them. The fallback has no
+path mappings and default compiler options, so imports through aliases may not
+resolve and output can differ from a project with a tsconfig.
+
+### File filtering
+
+Glob patterns are matched against:
+
+- Absolute file path
+- Path relative to `process.cwd()`
+- Path relative to tsconfig directory
+- Basename
+
+Supported: `*`, `**`, `?`, `{a,b}`, `[...]`
+
+```ts
+include: ["src/components/**"]; // Everything under src/components/
+exclude: ["**/*.test.ts", "**/*.stories.ts"];
+```
+
+`include` and `exclude` both limit the files that are analyzed. `exclude` wins
+when a file matches both. When neither is set, every non-declaration file in the
+program outside `node_modules` is analyzed.
+
+## Analysis
+
+### Conflict policy
+
+When two detectors produce different values for the same class field,
+`conflictPolicy` decides what happens:
+
+- `"last-wins"` (default): the later detector's value replaces the earlier one.
+- `"throw"`: generation fails on any non-equal conflict.
+
+The CLI equivalent is `--conflict-policy`.
+
+## Compiler
+
+| Option         | Type     | Default                           | Description                                     |
+| -------------- | -------- | --------------------------------- | ----------------------------------------------- |
+| `compilerPath` | `string` | `tsrs` (bundled with the package) | Compiler server executable override. See below. |
 
 The generator talks to a TypeScript 7.1 compiler server over its `--api` protocol. It uses the
 [`tsrs`](https://github.com/oxc-project/tsrs) Rust port of the compiler, which is installed with the
@@ -142,118 +179,24 @@ CEM_GENERATOR_COMPILER=node_modules/@tsrs/darwin-arm64/tsrs cem generate
 Every compiler client in a run uses the chosen executable, including the one used to parse
 documentation snippets.
 
-## Inheritance Options
+## Validation
 
-`externalManifests` takes parsed manifest objects. The generator does not read
-paths or fetch URLs itself:
+`validation` has three fields:
 
-```js
-import { readFileSync } from "node:fs";
+| Field         | Type                            | Default        | Description                                                   |
+| ------------- | ------------------------------- | -------------- | ------------------------------------------------------------- |
+| `invariants`  | `"off" \| "warning" \| "error"` | `"error"`      | Checks the manifest's internal references and schema version. |
+| `exportTypes` | `"off" \| "warning" \| "error"` | `"off"`        | Checks that local types used by public APIs are exported.     |
+| `onWarning`   | `(message: string) => void`     | `console.warn` | Receives warnings. Warnings never stop generation.            |
 
-const externalCem = JSON.parse(
-  readFileSync("./node_modules/@acme/components/custom-elements.json", "utf8"),
-);
-```
+The checks run on the finished manifest before it is returned or written. See
+[Generation validation](/guide/features/validation/) for what each rule checks and
+how to handle failures.
 
-```ts
-inheritance: {
-  // Restrict which collection kinds are materialized
-  include: ["members", "attributes", "events"],
-
-  // Omit inherited items by kind, class name, or a custom metadata field
-  omitByKind: {
-    members: ["internalMethod"],
-    attributes: ["deprecated-attr"],
-  },
-
-  // External manifests used to resolve inherited superclass APIs
-  externalManifests: [externalCem],
-
-  // Also append eligible external custom-element declarations to output
-  includeExternalManifests: false,
-}
-```
-
-| Option                     | Type                               | Default           | Description                                                                          |
-| -------------------------- | ---------------------------------- | ----------------- | ------------------------------------------------------------------------------------ |
-| `include` / `ignore`       | `InheritableCollectionKey[]`       | all keys          | Restrict which collection kinds are inherited.                                       |
-| `omitByKind`               | `OmitInheritedMap`                 | —                 | Names of inherited items to omit, per collection kind.                               |
-| `omitByClassName`          | `Record<string, OmitInheritedMap>` | —                 | Per-superclass-class omission maps.                                                  |
-| `metadataField`            | `string`                           | `"omitInherited"` | Manifest field each class exposes its omit map on.                                   |
-| `externalManifests`        | `unknown[]`                        | `[]`              | Loaded CEM manifest objects used to resolve inherited superclass APIs.               |
-| `includeExternalManifests` | `boolean`                          | `false`           | Also append external declarations with `customElement: true` or `tagName` to output. |
-
-`includeExternalManifests` does not control whether inheritance is resolved. A
-manifest can be used for lookup while remaining absent from output. Conversely,
-setting it to `true` has no effect unless the manifest is supplied through
-`externalManifests`.
-
-## File Filtering (include/exclude)
-
-Glob patterns are matched against:
-
-- Absolute file path
-- Path relative to `process.cwd()`
-- Path relative to tsconfig directory
-- Basename
-
-Supported: `*`, `**`, `?`, `{a,b}`, `[...]`
-
-```ts
-include: ["src/components/**"]; // Everything under src/components/
-exclude: ["**/*.test.ts", "**/*.stories.ts"];
-```
+The CLI flags `--validation-invariants` and `--validate-exported-types` set these
+values and override the config file.
 
 ## CLI Flags
 
-| Flag                                   | Description                                                                  | Default                  |
-| -------------------------------------- | ---------------------------------------------------------------------------- | ------------------------ |
-| `--tsconfig <path>`                    | tsconfig.json path                                                           | `./tsconfig.json`        |
-| `-c, --config <path>`                  | cem-generator config file path (auto-detected if omitted)                    | —                        |
-| `-o, --output <path>`                  | Output file; overrides config `filePath`                                     | `./custom-elements.json` |
-| `--include <patterns...>`              | Include globs                                                                | —                        |
-| `--exclude <patterns...>`              | Exclude globs                                                                | —                        |
-| `--no-inheritance`                     | Disable inheritance                                                          | —                        |
-| `--plugin <paths...>`                  | Custom plugin paths                                                          | —                        |
-| `--conflict-policy <policy>`           | `throw` \| `last-wins`                                                       | `last-wins`              |
-| `--validate-exported-types <severity>` | `off` \| `warning` \| `error`                                                | —                        |
-| `--validation-invariants <severity>`   | `off` \| `warning` \| `error`                                                | `error`                  |
-| `--compiler <path>`                    | Compiler server executable (see [Choosing a compiler](#choosing-a-compiler)) | —                        |
-
-```bash
-cem generate \
-  --tsconfig tsconfig.lib.json \
-  --output dist/custom-elements.json \
-  --include "src/**" \
-  --exclude "**/*.test.ts" \
-  --conflict-policy last-wins
-```
-
-## Config File + CLI Merging
-
-When both a config file and CLI flags are provided, they are merged with **CLI flags taking precedence**:
-
-- Single-value options (e.g., `tsConfigPath`, `conflictPolicy`): CLI value wins
-- Array options (e.g., `plugins`, `include`, `exclude`): CLI values are appended to config file values
-- Object options (e.g., `inheritance`): Deep merged, CLI properties override config file properties
-
-```bash
-# Uses config file's include + CLI's additional include
-cem generate --include "src/extra/**"
-```
-
-## TypeScript Configuration
-
-When using JavaScript sources, enable `checkJs` for JSDoc-based type information:
-
-```json
-{
-  "compilerOptions": {
-    "allowJs": true,
-    "checkJs": true,
-    "declaration": true,
-    "moduleResolution": "bundler"
-  },
-  "include": ["src/**/*"]
-}
-```
+Command-line flags, and how they combine with config file values, are documented on the
+[CLI page](/guide/cli/#options).

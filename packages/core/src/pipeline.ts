@@ -22,6 +22,7 @@ import {
 } from "./types.js";
 import {
   buildCompilerOptions,
+  createFallbackProgram,
   readParsedConfig,
   wrapProgram,
   type ProgramResult,
@@ -116,7 +117,7 @@ export interface RunOptions {
   sort?: boolean;
   /**
    * When sorting, move deprecated items to the end of their lists.
-   * @default false
+   * @default true
    */
   deprecatedLast?: boolean;
   /**
@@ -680,38 +681,7 @@ function createProgramResult(
 }
 
 function createDefaultProgram(api: API, projectDir: string): ProgramResult {
-  const configPath = path.join(projectDir, "tsconfig.json");
-  const parsed = readParsedConfig(api, configPath);
-  if (parsed) {
-    const program = api.createProgram(parsed.fileNames, buildCompilerOptions(parsed.options));
-    return wrapProgram(program);
-  }
-
-  const program = api.createProgram(discoverSourceFiles(projectDir), {
-    allowJs: true,
-    checkJs: false,
-  });
-  return wrapProgram(program);
-}
-
-function discoverSourceFiles(projectDir: string): string[] {
-  const extensions = new Set([".ts", ".tsx", ".js", ".jsx", ".mts", ".cts", ".mjs", ".cjs"]);
-  const files: string[] = [];
-
-  function visit(directory: string): void {
-    for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
-      if (["node_modules", ".git", "dist", ".astro"].includes(entry.name)) continue;
-      const filePath = path.join(directory, entry.name);
-      if (entry.isDirectory()) {
-        visit(filePath);
-      } else if (entry.isFile() && extensions.has(path.extname(entry.name).toLowerCase())) {
-        files.push(filePath);
-      }
-    }
-  }
-
-  visit(projectDir);
-  return files;
+  return wrapProgram(createFallbackProgram(api, projectDir));
 }
 
 function filterSourceFiles(

@@ -6,6 +6,10 @@ description: Generate a Custom Elements Manifest for Vue custom elements.
 `@wc-toolkit/cem-generator-vue` detects custom elements created with Vue's
 [`defineCustomElement`](https://vuejs.org/guide/extras/web-components.html#building-custom-elements-with-vue).
 
+:::note
+This plugin is for custom elements you **author** with Vue's `defineCustomElement`. It does not generate types for using custom elements in Vue templates. For that, use the [Vue.js types generator](https://wc-toolkit.com/integrations/vuejs/) from WC Toolkit.
+:::
+
 ## Installation
 
 ```sh

@@ -6,6 +6,10 @@ description: Generate a Custom Elements Manifest for Solid Element components.
 `@wc-toolkit/cem-generator-solid` detects custom elements created with
 [`solid-element`](https://github.com/solidjs/solid/tree/main/packages/solid-element).
 
+:::note
+This plugin is for custom elements you **author** with `solid-element`. It does not generate types for using custom elements in SolidJS JSX. For that, use the [JSX types generator](https://wc-toolkit.com/integrations/jsx/) from WC Toolkit, which covers SolidJS.
+:::
+
 ## Installation
 
 ```sh

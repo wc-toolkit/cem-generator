@@ -22,7 +22,7 @@ workflow.
 | **TypeScript project awareness**       | Uses your existing `tsconfig.json`, so aliases, included files, excluded files, and public types are interpreted the same way as the rest of your project.                                                    |
 | **Fits your build workflow**           | Use the same generator programmatically, from the CLI, or through Vite, Rollup/Rolldown, and Webpack integrations instead of maintaining a separate analysis workflow.                                        |
 | **API auto-discovery**                 | Finds properties, methods, attributes, events, slots, CSS custom properties, shadow parts, and custom states directly from source.                                                                            |
-| **CSS-only elements**                  | Detects documented custom-element selectors in standalone CSS files, including `:is()`/`:where()`/`@scope` selectors, slots, attributes, public CSS custom properties, `@cssprop` tags, and `@attr` metadata. |
+| **CSS-only custom elements**           | Detects documented custom-element selectors in standalone CSS files, including `:is()`/`:where()`/`@scope` selectors, slots, attributes, public CSS custom properties, `@cssprop` tags, and `@attr` metadata. |
 | **Inline documentation**               | Turns comments and standard JSDoc tags into manifest documentation next to the API they describe, keeping generated docs close to the code and reducing stale explanations.                                   |
 | **Validation before publishing**       | Catches broken declaration references and invalid public type exposure during generation, before bad metadata reaches documentation sites or consumers.                                                       |
 | **Complete, configurable inheritance** | Automatically includes inherited APIs across multi-level superclass chains, while JSDoc tags let you hide individual inherited members when they are not part of a component's intended public surface.       |
@@ -32,7 +32,11 @@ workflow.
 | **Stable output**                      | Deterministic sorting produces cleaner diffs and makes generated manifests easier to review in pull requests.                                                                                                 |
 | **Modular installation**               | Core, CLI, framework plugins, and bundler adapters are separate packages, so projects install only what they use.                                                                                             |
 
-Use CEM Analyzer when you want its established analyzer/plugin ecosystem, or Lit
-Analyzer when you need Lit-focused editor and template analysis. Choose
-`cem-generator` when you need a generated CEM that is type-aware, validated, and
-integrated with a broader component-library toolchain.
+## Other Tools
+
+There are other tools out there that do something similar. We believe that the CEM Generator provides the most feature complete output and ecosystem for documenting your custom elements, but you are encouraged to take a look and find the the bet tool for the job.
+
+- [Web Components Analyzer](https://www.npmjs.com/package/web-component-analyzer)
+- [CEM/Analyzer](https://custom-elements-manifest.open-wc.org/analyzer/getting-started/)
+- [@lit-labs/analyzer](https://www.npmjs.com/package/@lit-labs/analyzer)
+- [Benny Power's CEM](https://bennypowers.dev/cem/)

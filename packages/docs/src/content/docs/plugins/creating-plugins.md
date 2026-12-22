@@ -3,11 +3,16 @@ title: Creating Plugins
 description: Guide to authoring custom detector and annotator plugins for cem-generator.
 ---
 
-# Creating Custom Plugins
-
 This guide walks through building a detector plugin from scratch. The same principles apply to annotator plugins.
 
+A plugin is a plain object with a `name` and one or more lifecycle hooks. Detector
+plugins find components in source files and return their metadata, while annotator
+plugins add metadata to a manifest that has already been assembled.
+
 ## Pipeline lifecycle
+
+Plugins run inside a fixed sequence. Knowing the order tells you which hook can
+see which data, and where your output can be changed later.
 
 `generateCem()` processes a project in this order:
 
@@ -33,16 +38,34 @@ overwrite fields already produced by a detector.
 
 ## Plugin Interface
 
-Plugins use one interface. Implement only the lifecycle hooks that apply to
-your plugin:
+Every plugin implements the same `Plugin` interface. Implement only the lifecycle
+hooks that apply to your plugin; the others can be omitted.
 
 ```ts
+/** Implement only the lifecycle hooks a plugin needs. */
 interface Plugin {
+  /** Unique plugin name, used in diagnostics and conflict reports. */
   name: string;
+
+  /** Cheap, text-level opt-in check. Runs before any AST work; return false to skip the file. */
   shouldAnalyze?(sourceText: string, filePath: string): boolean;
+
+  /** Per-file analysis. Return only the classes this plugin found or enriched. */
   onFile?(context: FileContext): ManifestFragment;
+
+  /**
+   * Whole-manifest detector hook, run after every file has been analyzed.
+   *
+   * Use it for cross-file detection that still belongs to detector logic, such as
+   * registration discovered in a different module. Patches are additive-only,
+   * matching annotators.
+   */
   afterAllFiles?(manifest: Readonly<InternalManifest>, context: ProgramContext): ManifestPatch;
+
+  /** Runs after detection and inheritance, for cross-cutting enrichment of the assembled manifest. */
   afterManifest?(manifest: Readonly<InternalManifest>, context: ProgramContext): ManifestPatch;
+
+  /** Runs after the internal manifest has been converted to CEM output and validated. Use for side effects only. */
   afterGenerate?(manifest: Package, context: ProgramContext): void;
 }
 ```
@@ -50,10 +73,16 @@ interface Plugin {
 Every hook after `onFile` receives a `ProgramContext` as its second argument. It is shared by the whole run:
 
 ```ts
+/** Run-wide services shared by every hook after `onFile`. */
 interface ProgramContext {
-  typescript: TypeScriptApi; // the same API as FileContext.typescript
-  program: Program; // the run's TypeScript program, from tsrs/sync
-  checker: Checker; // the same checker as FileContext.checker
+  /** The same TypeScript API that `FileContext.typescript` exposes. */
+  typescript: TypeScriptApi;
+
+  /** The run's TypeScript program, from `tsrs/sync`. */
+  program: Program;
+
+  /** The same type checker as `FileContext.checker`. */
+  checker: Checker;
 }
 ```
 
@@ -64,6 +93,7 @@ final-manifest enrichment hook and runs after detection and inheritance. A
 plugin that only enriches the assembled manifest can omit `onFile` entirely:
 
 ```ts
+/** Adds metadata to every class in the assembled manifest. */
 const metadataPlugin: Plugin = {
   name: "metadata",
   afterManifest(manifest) {
@@ -81,6 +111,11 @@ specialized compatibility types for plugins that implement those roles.
 
 ## Minimal Detector Plugin
 
+A detector needs two things: a cheap text check that decides whether a file is
+worth parsing, and an `onFile` hook that returns fragments for the components it
+finds. The example below shows that shape. The helper functions it calls are
+built up in the next section.
+
 ```ts
 import type {
   DetectorPlugin,
@@ -89,15 +124,18 @@ import type {
   ManifestFragment,
 } from "@wc-toolkit/cem-generator";
 
+/** Creates a detector for components built on `MyBaseClass` or `@MyDecorator`. */
 export const myFrameworkPlugin = (): DetectorPlugin => ({
   name: "my-framework",
 
   // Fast opt-in: check if file might contain your framework's components
+  /** Returns true when the file text mentions the framework, so it is worth parsing. */
   shouldAnalyze(sourceText: string, filePath: string): boolean {
     return sourceText.includes("@MyDecorator") || sourceText.includes("MyBaseClass");
   },
 
   // Core analysis: extract fragments from a claimed file
+  /** Returns a fragment for each matching class in the file. */
   onFile(context: FileContext): ManifestFragment {
     const { sourceFile, checker, sourceText, filePath } = context;
     const fragments: ManifestFragment = {};
@@ -120,6 +158,9 @@ export const myFrameworkPlugin = (): DetectorPlugin => ({
 
 ## TypeScript AST Analysis
 
+The helpers below walk the TypeScript syntax tree and the type checker to decide
+whether a class is a component and to collect its metadata.
+
 Analyze classes with the TypeScript 7.1 client API. AST node types and enums come from `tsrs/ast`, type guards from `tsrs/ast/is`, and checker types from `tsrs/sync`. Use the `checker` from `FileContext` rather than creating your own program. Inside a plugin, `context.typescript` gives you the same API the generator uses, so you can skip importing `tsrs/ast` yourself. A separate import works only when it resolves to the same tsrs copy as cem-generator, so prefer `context.typescript`:
 
 ```ts
@@ -128,6 +169,10 @@ import * as is from "tsrs/ast/is";
 import type { Checker } from "tsrs/sync";
 import { getDecorators } from "@wc-toolkit/cem-generator-utils";
 
+/**
+ * Returns true when the class extends `MyBaseClass` or has a `@MyDecorator`.
+ * Resolves the base class type through the checker.
+ */
 function isMyFrameworkComponent(node: ts.ClassDeclaration, checker: Checker): boolean {
   // Check for base class
   const heritage = node.heritageClauses?.[0]?.types;
@@ -146,6 +191,10 @@ function isMyFrameworkComponent(node: ts.ClassDeclaration, checker: Checker): bo
   return false;
 }
 
+/**
+ * Builds the metadata fragment for one component class.
+ * Each `extract*` helper reads one part of the manifest from the class's JSDoc or members.
+ */
 function extractClassFragment(
   node: ts.ClassDeclaration,
   checker: Checker,
@@ -175,11 +224,15 @@ function extractClassFragment(
 
 ## Using JSDoc Tags
 
-Reuse core utilities for standard JSDoc parsing:
+Most components document their API with JSDoc tags, such as `@attribute`. Core
+utilities parse those tags so you don't have to write a parser for each one.
+`getJSDocTagsNamed` returns every tag with a given name, and `getJSDocInfo`
+returns the parsed comment for a node.
 
 ```ts
 import { getJSDocTagsNamed, getJSDocInfo } from "@wc-toolkit/cem-generator-utils";
 
+/** Maps each `@attribute` tag on the class to an attribute entry. */
 function extractAttributes(node: ts.ClassDeclaration): ClassFragment["attributes"] {
   const tags = getJSDocTagsNamed(node, "attribute");
   return tags.map((tag) => ({
@@ -192,6 +245,9 @@ function extractAttributes(node: ts.ClassDeclaration): ClassFragment["attributes
 ```
 
 ## Complete Example: Simple Detector
+
+This example puts the pieces together in one file. It detects classes decorated
+with `@SimpleComponent`, builds a fragment for each one, and reads their fields.
 
 ```ts
 // my-plugin.ts
@@ -206,13 +262,16 @@ import type {
   ManifestFragment,
 } from "@wc-toolkit/cem-generator";
 
+/** A detector for classes decorated with `@SimpleComponent`. */
 export const mySimplePlugin = (): DetectorPlugin => ({
   name: "my-simple-plugin",
 
+  /** Skips files that never mention the decorator, so the AST is only parsed when needed. */
   shouldAnalyze(sourceText) {
     return sourceText.includes("SimpleComponent");
   },
 
+  /** Returns one fragment per decorated class in the file. */
   onFile(context) {
     const { sourceFile, checker, filePath } = context;
     const fragments: ManifestFragment = {};
@@ -235,6 +294,10 @@ export const mySimplePlugin = (): DetectorPlugin => ({
   },
 });
 
+/**
+ * Reads the public and private fields of a class.
+ * Returns `undefined` when the class has no fields, so the manifest omits the key.
+ */
 function extractMembers(node: ts.ClassDeclaration, checker: Checker): ClassFragment["members"] {
   const members: ClassFragment["members"] = [];
 
@@ -264,6 +327,9 @@ function extractMembers(node: ts.ClassDeclaration, checker: Checker): ClassFragm
 
 ## Using the Plugin
 
+Pass the plugin in the `plugins` array. The vanilla detector always runs, so your
+plugin only needs to report what the built-in detector cannot see.
+
 ```ts
 import { generateCem } from "@wc-toolkit/cem-generator";
 import { mySimplePlugin } from "./my-plugin.js";
@@ -275,12 +341,19 @@ const manifest = generateCem({
 
 ## Annotator Plugin Example
 
+An annotator runs after the manifest is complete. It reads the assembled
+modules and returns patches that add fields to existing declarations. Use
+`byDeclaration` keys in the form `modulePath#className` so each patch targets a
+single declaration.
+
 ```ts
 import type { AnnotatorPlugin, InternalManifest, ManifestPatch } from "@wc-toolkit/cem-generator";
 
+/** Adds generation metadata to every declaration in the manifest. */
 export const myAnnotatorPlugin = (): AnnotatorPlugin => ({
   name: "my-annotator",
 
+  /** Returns one `byDeclaration` patch per component. */
   afterManifest(manifest): ManifestPatch {
     const patches: ManifestPatch = { byDeclaration: {} };
 
@@ -303,9 +376,11 @@ export const myAnnotatorPlugin = (): AnnotatorPlugin => ({
 
 ## Tips
 
+These rules keep plugins fast, predictable, and compatible with other plugins.
+
 1. **Keep `shouldAnalyze` fast** — only text search, no AST parsing. The hook is
    optional and defaults to `true` when omitted.
-2. **Use core utilities** — `getJSDocInfo`, `getJSDocTagsNamed`, `getJSDocDescription` for standard JSDoc
-3. **Return partial fragments** — core merges fragments from multiple detectors
-4. **Use `byDeclaration` patches** — unambiguous targeting via `modulePath#className`
-5. **Additive only** — annotator patches must not overwrite existing fields
+2. **Use core utilities** — `getJSDocInfo` and `getJSDocTagsNamed` from `@wc-toolkit/cem-generator-utils` handle standard JSDoc.
+3. **Return partial fragments** — core merges fragments from multiple detectors.
+4. **Use `byDeclaration` patches** — unambiguous targeting via `modulePath#className`.
+5. **Additive only** — annotator patches must not overwrite existing fields.
