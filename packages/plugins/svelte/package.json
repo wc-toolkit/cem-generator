@@ -1,6 +1,6 @@
 {
   "name": "@wc-toolkit/cem-generator-svelte",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Svelte detector plugin for generating Custom Elements Manifests.",
   "keywords": [
     "custom-elements",
