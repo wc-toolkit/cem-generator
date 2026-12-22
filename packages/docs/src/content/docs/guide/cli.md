@@ -35,7 +35,12 @@ selected plugin packages. It detects `pnpm`, `yarn`, `bun`, or `npm` from the
 project lockfile.
 
 The integrations prompt offers React wrappers for React 18 and below, JSX types
-for React 19+, SolidJS, and Preact, plus Vue.js and Svelte type integrations.
+for React 19+, SolidJS, and Preact, Vue.js and Svelte type integrations, and .NET
+Tools (ASP.NET Tag Helpers and Blazor wrappers). Integrations are only offered in
+the interactive prompt; `--plugin` selects parser plugins only.
+
+The `.NET Tools` integration writes placeholder `packageId`, `namespace`, and
+`version` values into the config. Update them before generating.
 
 If the project has a `package.json`, init also asks whether to add the default
 manifest location as its `customElements` property. `--yes` skips this prompt.
@@ -109,8 +114,20 @@ Available plugin names are `lit`, `fast`, `stencil`, `preact`, `vue`, `solid`,
 | `cem init --mode code --plugin lit`          | Create a code-based `generate-cem.ts` workflow                     |
 | `cem init --mode cli --yes`                  | Create a vanilla-only config without prompting                     |
 | `cem init --mode cli --plugin lit --install` | Create a config and install selected plugins                       |
-| `cem init --force`                           | Overwrite an existing output file                                  |
+| `cem init --force`                           | Overwrite an existing config or generated code file                |
 | `cem init --config ./config/cem.mjs`         | Write a CLI config to a custom path                                |
+
+### Init options
+
+| Option                | Description                                                                                         | Default                                   |
+| --------------------- | --------------------------------------------------------------------------------------------------- | ----------------------------------------- |
+| `-c, --config <path>` | Config file to create                                                                               | `./cem-generator.config.mjs`              |
+| `--mode <mode>`       | `cli` or `code`. Prompted when omitted.                                                             | `cli` with `--yes`                        |
+| `--output <path>`     | Generated code file, used in code mode only                                                         | `./generate-cem.ts`                       |
+| `--plugin <names...>` | Parser plugins to include. Skips the plugin prompt.                                                 | —                                         |
+| `--install`           | Install the generator, `tsx` (code mode), and selected plugin packages                              | Prompted only without `--mode` or `--yes` |
+| `--yes`               | Skip all prompts and create a vanilla-only config. Does not add `customElements` to `package.json`. | —                                         |
+| `--force`             | Overwrite existing files instead of failing                                                         | —                                         |
 
 ## Generate a manifest
 
@@ -127,17 +144,50 @@ cem generate --watch
 
 ## Options
 
-| Option                       | Description                                      | Default                  |
-| ---------------------------- | ------------------------------------------------ | ------------------------ |
-| `--tsconfig <path>`          | Path to `tsconfig.json`                          | `./tsconfig.json`        |
-| `-c, --config <path>`        | Path to generator config file                    | auto-detected            |
-| `-o, --output <path>`        | Output file path; overrides config `filePath`    | `./custom-elements.json` |
-| `--include <patterns...>`    | Glob patterns to include                         | —                        |
-| `--exclude <patterns...>`    | Glob patterns to exclude                         | —                        |
-| `--no-inheritance`           | Disable inheritance materialization              | —                        |
-| `--plugin <paths...>`        | Additional plugin paths to load                  | —                        |
-| `--conflict-policy <policy>` | Detector conflict policy: `throw` \| `last-wins` | `last-wins`              |
-| `--watch`                    | Regenerate when source files change              | —                        |
+| Option                                 | Description                                                                                                        | Default                                       |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------ | --------------------------------------------- |
+| `--tsconfig <path>`                    | Path to `tsconfig.json`. Only overrides the config file when passed.                                               | `./tsconfig.json`                             |
+| `-c, --config <path>`                  | Path to generator config file                                                                                      | auto-detected                                 |
+| `-o, --output <path>`                  | Output file path; overrides config `filePath`                                                                      | `./custom-elements.json`                      |
+| `--include <patterns...>`              | Glob patterns to include                                                                                           | `src/**/*.{ts,tsx,js,jsx}` when `src/` exists |
+| `--exclude <patterns...>`              | Glob patterns to exclude                                                                                           | tests, stories, `dist`, `node_modules`        |
+| `--no-inheritance`                     | Disable inheritance materialization                                                                                | —                                             |
+| `--plugin <paths...>`                  | Additional plugin paths to load                                                                                    | —                                             |
+| `--conflict-policy <policy>`           | Detector conflict policy: `throw` \| `last-wins`                                                                   | `last-wins`                                   |
+| `--no-sort`                            | Disable alphabetical sorting of manifest entries                                                                   | sorted                                        |
+| `--deprecated-last`                    | Move deprecated items to the end of sorted lists. Set `deprecatedLast: false` in the config file to turn this off. | on (`true`)                                   |
+| `--validate-exported-types <severity>` | Exported-type validation: `off` \| `warning` \| `error`                                                            | `off`                                         |
+| `--validation-invariants <severity>`   | Manifest invariant validation: `off` \| `warning` \| `error`                                                       | `error`                                       |
+| `--compiler <path>`                    | Compiler server executable (see [Compiler](/guide/configuration/#compiler))                                        | `tsrs` (bundled)                              |
+| `--watch`                              | Regenerate when source files change                                                                                | —                                             |
+
+Run `cem generate --help` for the full list.
+
+### Config file and CLI flags
+
+A config file is loaded automatically (see [Configuration](/guide/configuration/)).
+When both are present, flags are merged with the config file using these rules:
+
+- Single-value options such as `tsConfigPath`, `sort`, and `conflictPolicy`: the
+  flag wins, but only when it is passed. A value in the config file is used otherwise.
+- Array options such as `include` and `exclude`: flag values are appended to the
+  config file values.
+- The default `--include` and `--exclude` values are only used when neither the
+  config file nor the command line sets them.
+
+```bash
+# Uses the config file's include plus the extra include from the flag
+cem generate --include "src/extra/**"
+```
+
+```bash
+cem generate \
+  --tsconfig tsconfig.lib.json \
+  --output dist/custom-elements.json \
+  --include "src/**" \
+  --exclude "**/*.test.ts" \
+  --conflict-policy last-wins
+```
 
 ## Examples
 

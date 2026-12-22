@@ -50,6 +50,31 @@ Produces:
 }
 ```
 
+## Scope
+
+Tags are preserved on the class declaration and on class members (fields and
+methods) where they are documented. Attributes, events, slots, and CSS parts are
+not affected.
+
+## Value formats
+
+Each tag's text is parsed into structured fields:
+
+| Written as                          | Emitted as                                      |
+| ----------------------------------- | ----------------------------------------------- |
+| `@tag {Type} name - description`    | `{ "name", "description", "type": { "text" } }` |
+| `@tag [name=default] - description` | `{ "name", "default", "description" }`          |
+| `@tag bare words`                   | `{ "name": "bare", "description": "words" }`    |
+
+A bare value is split at the first whitespace: the first word becomes `name`, and
+the rest becomes `description`. Parts that are not present are left out.
+
+## Name collisions
+
+A tag is skipped when its output name matches a property the generator already
+emits for that declaration or member, such as `name` or `description`. A
+`mappedName` that collides with one of those is also skipped.
+
 ## What's excluded from `customJsDocTags`
 
 These tags already map to dedicated manifest fields and are not emitted as custom metadata:

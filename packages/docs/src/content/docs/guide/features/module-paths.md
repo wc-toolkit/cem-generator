@@ -38,6 +38,16 @@ const manifest = generateCem({
 
 `source` preserves the original path reported by TypeScript. `path` is resolved from the project's build configuration and `package.json` exports map when available.
 
+### Options
+
+| Option                       | Description                                                              |
+| ---------------------------- | ------------------------------------------------------------------------ |
+| `modulePathTemplate`         | Transform the source module path into the published runtime module path. |
+| `definitionPathTemplate`     | Add a separate module containing the custom-element definition export.   |
+| `typeDefinitionPathTemplate` | Add a non-standard module-level type definition path.                    |
+| `exclude`                    | Class names excluded from path transformations.                          |
+| `skip`                       | Disable module path transformations.                                     |
+
 ## Package exports
 
 The resolver selects the `import` target from `exports`. The `types` target is used to correlate a TypeScript source file with its generated module.

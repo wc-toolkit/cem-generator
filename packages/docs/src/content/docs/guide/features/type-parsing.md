@@ -7,6 +7,27 @@ The generator emits the type written in the source as `type.text`. When TypeScri
 
 `parsedType` is an extension field. It is not part of the standard Custom Elements Manifest schema, so consumers should continue to use `type.text` when they only support standard CEM fields.
 
+## Modes
+
+The `typeParsing` option controls which APIs receive `parsedType`. The `type`
+field always keeps the type as written in the source.
+
+| Mode                 | Where `parsedType` is emitted                                                                                                                 |
+| -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `"none"`             | Nowhere. Expansion is skipped entirely.                                                                                                       |
+| `"public"` (default) | Attributes, events, and public instance members, with their parameters and return types. Private, protected, and static members are left out. |
+| `"all"`              | Everything in `"public"`, plus private, protected, and static members.                                                                        |
+
+Attributes and events are expanded in both `"public"` and `"all"`. Privacy only
+filters class members.
+
+```js
+typeParsing: "all",
+```
+
+Explicit type annotations take priority over inferred types. In JavaScript files,
+JSDoc `@type` comments are read the same way.
+
 ## Alias Expansion
 
 Named aliases are expanded into their underlying types:

@@ -6,6 +6,7 @@ import {
   type ParsedCommandLine,
   type Program,
 } from "tsrs/sync";
+import fs from "node:fs";
 import path from "node:path";
 import { createCompilerApi } from "@wc-toolkit/cem-generator-utils";
 
@@ -43,6 +44,37 @@ export function buildCompilerOptions(options: CompilerOptions): CompilerOptions 
     allowJs: true,
     checkJs: options.checkJs ?? false,
   };
+}
+
+export function createFallbackProgram(api: API, projectDir: string): Program {
+  const parsed = readParsedConfig(api, path.join(projectDir, DEFAULT_TS_CONFIG_PATH));
+  if (parsed) {
+    return api.createProgram(parsed.fileNames, buildCompilerOptions(parsed.options));
+  }
+  return api.createProgram(discoverSourceFiles(projectDir), {
+    allowJs: true,
+    checkJs: false,
+  });
+}
+
+function discoverSourceFiles(projectDir: string): string[] {
+  const extensions = new Set([".ts", ".tsx", ".js", ".jsx", ".mts", ".cts", ".mjs", ".cjs"]);
+  const files: string[] = [];
+
+  function visit(directory: string): void {
+    for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
+      if (["node_modules", ".git", "dist", ".astro"].includes(entry.name)) continue;
+      const filePath = path.join(directory, entry.name);
+      if (entry.isDirectory()) {
+        visit(filePath);
+      } else if (entry.isFile() && extensions.has(path.extname(entry.name).toLowerCase())) {
+        files.push(filePath);
+      }
+    }
+  }
+
+  visit(projectDir);
+  return files;
 }
 
 export function wrapProgram(program: Program): ProgramResult {
@@ -99,10 +131,9 @@ export function createProgramFromTsConfig(
   const api = createCompilerApi(options.compilerPath);
   try {
     const parsed = readParsedConfig(api, tsConfigPath);
-    if (!parsed) {
-      throw new Error(`Unable to read tsconfig at ${tsConfigPath}`);
-    }
-    const program = api.createProgram(parsed.fileNames, buildCompilerOptions(parsed.options));
+    const program = parsed
+      ? api.createProgram(parsed.fileNames, buildCompilerOptions(parsed.options))
+      : createFallbackProgram(api, path.dirname(tsConfigPath));
     const result = wrapProgram(program);
     return {
       ...result,

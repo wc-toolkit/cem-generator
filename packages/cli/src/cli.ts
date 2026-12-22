@@ -87,7 +87,7 @@ program.name("cem").description("Custom Elements Manifest Generator").version("0
 program
   .command("generate")
   .description("Generate a Custom Elements Manifest")
-  .option("--tsconfig <path>", "Path to tsconfig.json", "./tsconfig.json")
+  .option("--tsconfig <path>", "Path to tsconfig.json (defaults to ./tsconfig.json)")
   .option("--compiler <path>", "Override the compiler server executable (default is tsrs)")
   .option("-c, --config <path>", "Path to cem-generator config file (auto-detected if omitted)")
   .option("-o, --output <path>", "Output file path")
@@ -112,12 +112,27 @@ program
         configPath: options.config,
       });
 
-      const cliOptions: RunOptions = {
-        tsConfigPath: path.resolve(options.tsconfig),
-        include: options.include ?? getDefaultInclude(cwd),
-        exclude: options.exclude ?? DEFAULT_SOURCE_EXCLUDE,
-        sort: options.sort !== false,
-      };
+      const cliOptions: RunOptions = {};
+
+      if (options.tsconfig) {
+        cliOptions.tsConfigPath = path.resolve(options.tsconfig);
+      }
+
+      if (options.include) {
+        cliOptions.include = options.include;
+      } else if (!fileOptions.include) {
+        cliOptions.include = getDefaultInclude(cwd);
+      }
+
+      if (options.exclude) {
+        cliOptions.exclude = options.exclude;
+      } else if (!fileOptions.exclude) {
+        cliOptions.exclude = DEFAULT_SOURCE_EXCLUDE;
+      }
+
+      if (options.sort === false) {
+        cliOptions.sort = false;
+      }
 
       if (options.deprecatedLast) {
         cliOptions.deprecatedLast = true;

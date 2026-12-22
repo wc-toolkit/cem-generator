@@ -3,7 +3,7 @@ title: Inheritance
 description: Built-in inheritance materialization and omission controls.
 ---
 
-Inheritance is built into `generateCem()` and runs after all source files have
+Inheritance is built into the generator and runs after all source files have
 been analyzed. This means a subclass can inherit from a class declared in a
 different module, and a multi-level chain is resolved in one pass.
 
@@ -34,6 +34,17 @@ const manifest = generateCem({
 The `include` option limits materialization to selected collection kinds. The
 `ignore` option excludes kinds from that selection; `ignore` wins when both
 options mention the same kind.
+
+## Options
+
+| Option                     | Type                               | Default           | Description                                                                          |
+| -------------------------- | ---------------------------------- | ----------------- | ------------------------------------------------------------------------------------ |
+| `include` / `ignore`       | `InheritableCollectionKey[]`       | all keys          | Restrict which collection kinds are inherited.                                       |
+| `omitByKind`               | `OmitInheritedMap`                 | —                 | Names of inherited items to omit, per collection kind.                               |
+| `omitByClassName`          | `Record<string, OmitInheritedMap>` | —                 | Per-superclass-class omission maps.                                                  |
+| `metadataField`            | `string`                           | `"omitInherited"` | Manifest field each class exposes its omit map on.                                   |
+| `externalManifests`        | `unknown[]`                        | `[]`              | Loaded CEM manifest objects used to resolve inherited superclass APIs.               |
+| `includeExternalManifests` | `boolean`                          | `false`           | Also append external declarations with `customElement: true` or `tagName` to output. |
 
 ## Inheritable collections
 

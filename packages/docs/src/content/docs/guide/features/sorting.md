@@ -14,6 +14,11 @@ const manifest = generateCem({
 });
 ```
 
+| Option           | Type      | Default | Description                                                             |
+| ---------------- | --------- | ------- | ----------------------------------------------------------------------- |
+| `sort`           | `boolean` | `true`  | Sort manifest entries alphabetically. Set `false` to keep source order. |
+| `deprecatedLast` | `boolean` | `true`  | When sorting, move deprecated items to the end of their lists.          |
+
 Sorting applies to the manifest entries produced from documented declarations:
 
 ```ts
@@ -42,7 +47,8 @@ cem generate
 # Disable sorting
 cem generate --no-sort
 
-# Move deprecated items to end of each list
+# Deprecated items are moved to the end of each list by default.
+# Set deprecatedLast: false in the config file to keep them in alphabetical order.
 cem generate --deprecated-last
 ```
 
