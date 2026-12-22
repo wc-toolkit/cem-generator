@@ -6,6 +6,10 @@ description: Generate a Custom Elements Manifest for Preact components registere
 `@wc-toolkit/cem-generator-preact` detects Preact components registered with
 [`preact-custom-element`](https://github.com/preactjs/preact-custom-element).
 
+:::note
+This plugin is for custom elements you **author** with Preact, registered with `preact-custom-element`. It does not generate types for using custom elements in Preact. For typed JSX that consumes custom elements in Preact, use the [JSX types generator](https://wc-toolkit.com/integrations/jsx/) from WC Toolkit.
+:::
+
 ## Installation
 
 ```sh

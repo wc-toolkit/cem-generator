@@ -6,6 +6,10 @@ description: Generate a Custom Elements Manifest for Svelte custom elements.
 `@wc-toolkit/cem-generator-svelte` detects Svelte components compiled as
 custom elements with `<svelte:options customElement="..." />`.
 
+:::note
+This plugin is for custom elements you **author** with Svelte's `customElement` option. It does not generate types for using custom elements in Svelte markup. For that, use the [Svelte types generator](https://wc-toolkit.com/integrations/svelte/) from WC Toolkit.
+:::
+
 ## Installation
 
 ```sh

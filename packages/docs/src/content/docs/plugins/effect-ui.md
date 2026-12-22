@@ -6,6 +6,10 @@ description: Generate a Custom Elements Manifest for Effect UI components publis
 `@wc-toolkit/cem-generator-effect-ui` detects web components published from
 [Effect UI](https://ui.effect.website) with `BrowserHost.defineElement`.
 
+:::note
+This plugin is for custom elements you **author** with Effect UI's `BrowserHost.defineElement`. It does not generate bindings for using custom elements in Effect UI views. For typed bindings that consume custom elements, use the [Effect UI wrappers](https://wc-toolkit.com/integrations/effect-ui/) from WC Toolkit.
+:::
+
 ## Installation
 
 ```sh
