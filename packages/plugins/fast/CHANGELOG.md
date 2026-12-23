@@ -1,5 +1,13 @@
 # @wc-toolkit/cem-generator-fast
 
+## 2.0.0
+
+### Patch Changes
+
+- c832b8a: Drop the direct `tsrs` dependency and read the TypeScript API from `@wc-toolkit/cem-generator` instead. `@wc-toolkit/cem-generator` is now a required peer dependency, because these plugins use its runtime exports, so the generator in use provides the same TypeScript copy. This needs the generator release that exports `typescriptApi` and the flag enums.
+- Updated dependencies [2c935a8]
+  - @wc-toolkit/cem-generator@1.2.0
+
 ## 1.0.3
 
 ### Patch Changes
