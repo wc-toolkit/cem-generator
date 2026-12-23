@@ -2,11 +2,16 @@ import * as ts from "tsrs/ast";
 import * as is from "tsrs/ast/is";
 import type { Checker, Program } from "tsrs/sync";
 import type { Package as CemPackage } from "custom-elements-manifest/schema";
+import type { checkerFlags, typeGuards } from "./typescript-api.js";
 
 export type TypeParsingMode = "none" | "public" | "all";
 
-/** The TypeScript AST API and its type guards, from the instance that built the program. */
-export type TypeScriptApi = typeof ts & typeof is;
+/**
+ * The TypeScript API from the instance that built the program: AST node factories, AST guards
+ * (`context.typescript.isStringLiteral`), checker type guards (`isStringLiteralType`), and
+ * flag enums (`SymbolFlags`).
+ */
+export type TypeScriptApi = typeof ts & typeof is & typeof typeGuards & typeof checkerFlags;
 
 /** Run-wide state for one generation: the TypeScript API, the program, and its checker. */
 export interface ProgramContext {

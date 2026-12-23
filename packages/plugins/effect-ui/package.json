@@ -33,12 +33,14 @@
     "test": "node --test tests/*.test.mjs"
   },
   "dependencies": {
-    "@wc-toolkit/cem-generator": "workspace:*",
-    "@wc-toolkit/cem-generator-utils": "workspace:*",
-    "tsrs": "7.1.0"
+    "@wc-toolkit/cem-generator-utils": "workspace:*"
   },
   "devDependencies": {
+    "@wc-toolkit/cem-generator": "workspace:*",
     "effect": "4.2.1"
+  },
+  "peerDependencies": {
+    "@wc-toolkit/cem-generator": "workspace:^"
   },
   "engines": {
     "node": "^22.22.2 || ^24.15.0 || >=26.0.0"

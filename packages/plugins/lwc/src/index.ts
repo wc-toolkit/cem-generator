@@ -1,6 +1,5 @@
 import fs from "node:fs";
 import path from "node:path";
-import * as ts from "tsrs/ast";
 import {
   symbolDeclarations,
   getModifiers,
@@ -10,9 +9,6 @@ import {
   parseCemClassTags,
   resolveMeaningfulParsedTypeFromText,
 } from "@wc-toolkit/cem-generator-utils";
-import { SymbolFlags } from "tsrs/sync";
-import * as is from "tsrs/ast/is";
-import type { Checker } from "tsrs/sync";
 import {
   detectClassEvents,
   detectClassMembers,
@@ -21,6 +17,10 @@ import {
   type DetectorPlugin,
   type FileContext,
   type ManifestFragment,
+  type ts,
+  typescriptApi as api,
+  SymbolFlags,
+  type Checker,
 } from "@wc-toolkit/cem-generator";
 
 export interface LwcPluginOptions {
@@ -50,7 +50,7 @@ export function lwcPlugin(options: LwcPluginOptions = {}): DetectorPlugin {
 
       context.sourceFile.forEachChild(function visit(node) {
         if (
-          is.isClassDeclaration(node) &&
+          api.isClassDeclaration(node) &&
           node.name &&
           extendsLightningElement(node, context.checker)
         ) {
@@ -129,11 +129,11 @@ function getApiNames(node: ts.ClassDeclaration): ApiNames {
     const memberName = (member as { name?: ts.Node }).name;
     if (!memberName || !hasApiDecorator(member)) continue;
     const name = memberName.getText();
-    if (is.isMethodDeclaration(member)) names.methods.add(name);
+    if (api.isMethodDeclaration(member)) names.methods.add(name);
     else if (
-      is.isPropertyDeclaration(member) ||
-      is.isGetAccessorDeclaration(member) ||
-      is.isSetAccessorDeclaration(member)
+      api.isPropertyDeclaration(member) ||
+      api.isGetAccessorDeclaration(member) ||
+      api.isSetAccessorDeclaration(member)
     )
       names.properties.add(name);
   }
@@ -214,7 +214,7 @@ function getLwcSuperclass(
   checker: Checker,
 ): { name: string; module?: string } {
   const expression = getBaseExpression(node);
-  if (!expression || !is.isIdentifier(expression) || expression.text === "LightningElement") {
+  if (!expression || !api.isIdentifier(expression) || expression.text === "LightningElement") {
     return { name: "LightningElement", module: "lwc" };
   }
 
@@ -228,13 +228,13 @@ function extendsLightningElement(node: ts.ClassDeclaration, checker: Checker): b
   return inheritsFrom(
     node,
     checker,
-    ({ expression }) => is.isIdentifier(expression) && expression.text === "LightningElement",
+    ({ expression }) => api.isIdentifier(expression) && expression.text === "LightningElement",
   );
 }
 
 function getBaseExpression(node: ts.ClassDeclaration): ts.Expression | undefined {
   const heritage = node.heritageClauses?.find(
-    (clause) => clause.token === ts.SyntaxKind.ExtendsKeyword,
+    (clause) => clause.token === api.SyntaxKind.ExtendsKeyword,
   );
   return (heritage?.types[0] as ts.ExpressionWithTypeArguments)?.expression;
 }
@@ -246,21 +246,23 @@ function resolveClassDeclaration(
   const symbol = checker.getSymbolAtLocation(expression);
   const resolved =
     symbol && symbol.flags & SymbolFlags.Alias ? checker.getAliasedSymbol(symbol) : symbol;
-  return symbolDeclarations(resolved, [ts.SyntaxKind.ClassDeclaration]).find(is.isClassDeclaration);
+  return symbolDeclarations(resolved, [api.SyntaxKind.ClassDeclaration]).find(
+    api.isClassDeclaration,
+  );
 }
 
 function getDecoratorName(decorator: ts.Decorator): string | undefined {
-  const expression = is.isCallExpression(decorator.expression)
+  const expression = api.isCallExpression(decorator.expression)
     ? decorator.expression.expression
     : decorator.expression;
-  return is.isIdentifier(expression) ? expression.text : undefined;
+  return api.isIdentifier(expression) ? expression.text : undefined;
 }
 
 function getExportName(node: ts.ClassDeclaration): string | undefined {
   const modifiers = getModifiers(node);
-  if (!modifiers?.some((modifier) => modifier.kind === ts.SyntaxKind.ExportKeyword))
+  if (!modifiers?.some((modifier) => modifier.kind === api.SyntaxKind.ExportKeyword))
     return undefined;
-  return modifiers.some((modifier) => modifier.kind === ts.SyntaxKind.DefaultKeyword)
+  return modifiers.some((modifier) => modifier.kind === api.SyntaxKind.DefaultKeyword)
     ? "default"
     : node.name?.text;
 }

@@ -94,80 +94,65 @@ importers:
 
   packages/plugins/effect-ui:
     dependencies:
-      '@wc-toolkit/cem-generator':
-        specifier: workspace:*
-        version: link:../../core
       '@wc-toolkit/cem-generator-utils':
         specifier: workspace:*
         version: link:../../core-utils
-      tsrs:
-        specifier: 7.1.0
-        version: 7.1.0
     devDependencies:
+      '@wc-toolkit/cem-generator':
+        specifier: workspace:*
+        version: link:../../core
       effect:
         specifier: 4.2.1
         version: 4.2.1
 
   packages/plugins/fast:
     dependencies:
-      '@wc-toolkit/cem-generator':
-        specifier: workspace:*
-        version: link:../../core
       '@wc-toolkit/cem-generator-utils':
         specifier: workspace:*
         version: link:../../core-utils
-      tsrs:
-        specifier: 7.1.0
-        version: 7.1.0
     devDependencies:
       '@microsoft/fast-element':
         specifier: ^3.0.2
         version: 3.0.2
-
-  packages/plugins/lit:
-    dependencies:
       '@wc-toolkit/cem-generator':
         specifier: workspace:*
         version: link:../../core
+
+  packages/plugins/lit:
+    dependencies:
       '@wc-toolkit/cem-generator-utils':
         specifier: workspace:*
         version: link:../../core-utils
-      tsrs:
-        specifier: 7.1.0
-        version: 7.1.0
     devDependencies:
+      '@wc-toolkit/cem-generator':
+        specifier: workspace:*
+        version: link:../../core
       lit:
         specifier: ^3.3.3
         version: 3.3.3
 
   packages/plugins/lwc:
     dependencies:
-      '@wc-toolkit/cem-generator':
-        specifier: workspace:*
-        version: link:../../core
       '@wc-toolkit/cem-generator-utils':
         specifier: workspace:*
         version: link:../../core-utils
-      tsrs:
-        specifier: 7.1.0
-        version: 7.1.0
     devDependencies:
+      '@wc-toolkit/cem-generator':
+        specifier: workspace:*
+        version: link:../../core
       lwc:
         specifier: ^9.5.3
         version: 9.5.3(@babel/core@7.29.7)(rollup@4.63.1)
 
   packages/plugins/preact:
     dependencies:
-      '@wc-toolkit/cem-generator':
-        specifier: workspace:*
-        version: link:../../core
       '@wc-toolkit/cem-generator-utils':
         specifier: workspace:*
         version: link:../../core-utils
-      tsrs:
-        specifier: 7.1.0
-        version: 7.1.0
     devDependencies:
+      '@wc-toolkit/cem-generator':
+        specifier: workspace:*
+        version: link:../../core
       preact:
         specifier: ^10.27.2
         version: 10.29.8
@@ -177,16 +162,13 @@ importers:
 
   packages/plugins/solid:
     dependencies:
-      '@wc-toolkit/cem-generator':
-        specifier: workspace:*
-        version: link:../../core
       '@wc-toolkit/cem-generator-utils':
         specifier: workspace:*
         version: link:../../core-utils
-      tsrs:
-        specifier: 7.1.0
-        version: 7.1.0
     devDependencies:
+      '@wc-toolkit/cem-generator':
+        specifier: workspace:*
+        version: link:../../core
       solid-element:
         specifier: ^1.9.0
         version: 1.9.2(solid-js@1.9.15)
@@ -196,44 +178,36 @@ importers:
 
   packages/plugins/stencil:
     dependencies:
-      '@wc-toolkit/cem-generator':
-        specifier: workspace:*
-        version: link:../../core
       '@wc-toolkit/cem-generator-utils':
         specifier: workspace:*
         version: link:../../core-utils
-      tsrs:
-        specifier: 7.1.0
-        version: 7.1.0
+    devDependencies:
+      '@wc-toolkit/cem-generator':
+        specifier: workspace:*
+        version: link:../../core
 
   packages/plugins/svelte:
     dependencies:
-      '@wc-toolkit/cem-generator':
-        specifier: workspace:*
-        version: link:../../core
       '@wc-toolkit/cem-generator-utils':
         specifier: workspace:*
         version: link:../../core-utils
-      tsrs:
-        specifier: 7.1.0
-        version: 7.1.0
     devDependencies:
+      '@wc-toolkit/cem-generator':
+        specifier: workspace:*
+        version: link:../../core
       svelte:
         specifier: ^5.0.0
         version: 5.57.0
 
   packages/plugins/vue:
     dependencies:
-      '@wc-toolkit/cem-generator':
-        specifier: workspace:*
-        version: link:../../core
       '@wc-toolkit/cem-generator-utils':
         specifier: workspace:*
         version: link:../../core-utils
-      tsrs:
-        specifier: 7.1.0
-        version: 7.1.0
     devDependencies:
+      '@wc-toolkit/cem-generator':
+        specifier: workspace:*
+        version: link:../../core
       vue:
         specifier: ^3.5.0
         version: 3.5.42

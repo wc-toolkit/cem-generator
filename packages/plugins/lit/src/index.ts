@@ -1,4 +1,3 @@
-import * as ts from "tsrs/ast";
 import {
   symbolDeclarations,
   getModifiers,
@@ -14,9 +13,6 @@ import {
   areTypeTextsEquivalent,
   getLiteralDefaultText,
 } from "@wc-toolkit/cem-generator-utils";
-import { SymbolFlags } from "tsrs/sync";
-import * as is from "tsrs/ast/is";
-import type { Checker } from "tsrs/sync";
 import {
   detectClassMembers,
   type DetectorPlugin,
@@ -28,6 +24,10 @@ import {
   detectCustomElementRegistrations,
   discoverFrameworkApis,
   parseCssMetadata,
+  type ts,
+  typescriptApi as api,
+  SymbolFlags,
+  type Checker,
 } from "@wc-toolkit/cem-generator";
 
 const decoratorNameCache = new WeakMap<ts.SourceFile, Map<string, string | undefined>>();
@@ -60,7 +60,7 @@ export function litPlugin(): DetectorPlugin {
       for (const [className, tagName] of registrations) registeredTags.set(className, tagName);
 
       context.sourceFile.forEachChild(function visit(node) {
-        if (is.isClassDeclaration(node) && node.name && extendsLitElement(node, context.checker)) {
+        if (api.isClassDeclaration(node) && node.name && extendsLitElement(node, context.checker)) {
           const className = node.name.text;
           const jsdoc = getJSDocInfo(node);
           const classDoc = parseCemClassTags(node);
@@ -181,8 +181,8 @@ export function litPlugin(): DetectorPlugin {
 
 function getExportName(node: ts.ClassDeclaration): string | undefined {
   const modifiers = getModifiers(node);
-  if (!modifiers?.some((m) => m.kind === ts.SyntaxKind.ExportKeyword)) return undefined;
-  if (modifiers.some((m) => m.kind === ts.SyntaxKind.DefaultKeyword)) return "default";
+  if (!modifiers?.some((m) => m.kind === api.SyntaxKind.ExportKeyword)) return undefined;
+  if (modifiers.some((m) => m.kind === api.SyntaxKind.DefaultKeyword)) return "default";
   return node.name?.text;
 }
 
@@ -220,10 +220,10 @@ function resolveLitMixin(
   const resolvedSymbol =
     symbol && symbol.flags & SymbolFlags.Alias ? context.checker.getAliasedSymbol(symbol) : symbol;
   const declaration = symbolDeclarations(resolvedSymbol, [
-    ts.SyntaxKind.FunctionDeclaration,
-    ts.SyntaxKind.VariableDeclaration,
+    api.SyntaxKind.FunctionDeclaration,
+    api.SyntaxKind.VariableDeclaration,
   ]).find(
-    (candidate) => is.isFunctionDeclaration(candidate) || is.isVariableDeclaration(candidate),
+    (candidate) => api.isFunctionDeclaration(candidate) || api.isVariableDeclaration(candidate),
   );
   if (declaration && mixinResults.has(declaration)) {
     const cached = mixinResults.get(declaration);
@@ -282,7 +282,7 @@ function resolveLitMixin(
   const result: LitMixin = {
     members,
     exportName: declarationModifiers?.some(
-      (modifier) => modifier.kind === ts.SyntaxKind.ExportKeyword,
+      (modifier) => modifier.kind === api.SyntaxKind.ExportKeyword,
     )
       ? name
       : undefined,
@@ -298,18 +298,18 @@ function findMixinIdentifier(
   name: string,
 ): ts.Identifier | undefined {
   const heritage = node.heritageClauses?.find(
-    (clause) => clause.token === ts.SyntaxKind.ExtendsKeyword,
+    (clause) => clause.token === api.SyntaxKind.ExtendsKeyword,
   );
   let result: ts.Identifier | undefined;
   function visit(expression: ts.Expression) {
     if (result) return;
-    if (is.isCallExpression(expression)) {
-      if (is.isIdentifier(expression.expression) && expression.expression.text === name) {
+    if (api.isCallExpression(expression)) {
+      if (api.isIdentifier(expression.expression) && expression.expression.text === name) {
         result = expression.expression;
         return;
       }
       for (const argument of expression.arguments) {
-        if (is.isExpression(argument)) visit(argument);
+        if (api.isExpression(argument)) visit(argument);
       }
     }
   }
@@ -321,11 +321,11 @@ function findMixinIdentifier(
 function findMixinImplementation(
   declaration: ts.FunctionDeclaration | ts.VariableDeclaration,
 ): ts.ClassDeclaration | ts.ClassExpression | undefined {
-  const callable = is.isFunctionDeclaration(declaration)
+  const callable = api.isFunctionDeclaration(declaration)
     ? declaration
     : declaration.initializer &&
-        (is.isArrowFunction(declaration.initializer) ||
-          is.isFunctionExpression(declaration.initializer))
+        (api.isArrowFunction(declaration.initializer) ||
+          api.isFunctionExpression(declaration.initializer))
       ? declaration.initializer
       : undefined;
   if (!callable || callable.parameters.length === 0) return undefined;
@@ -333,9 +333,9 @@ function findMixinImplementation(
   let implementation: ts.ClassDeclaration | ts.ClassExpression | undefined;
   function visit(node: ts.Node) {
     if (implementation) return;
-    if (is.isClassDeclaration(node) || is.isClassExpression(node)) {
+    if (api.isClassDeclaration(node) || api.isClassExpression(node)) {
       const heritage = node.heritageClauses?.find(
-        (clause) => clause.token === ts.SyntaxKind.ExtendsKeyword,
+        (clause) => clause.token === api.SyntaxKind.ExtendsKeyword,
       );
       if (
         heritage?.types[0] &&
@@ -355,10 +355,10 @@ function findMixinImplementation(
 }
 
 function expressionContainsIdentifier(expression: ts.Expression, name: string): boolean {
-  if (is.isIdentifier(expression)) return expression.text === name;
+  if (api.isIdentifier(expression)) return expression.text === name;
   let found = false;
   expression.forEachChild((child) => {
-    if (!found && is.isExpression(child)) found = expressionContainsIdentifier(child, name);
+    if (!found && api.isExpression(child)) found = expressionContainsIdentifier(child, name);
   });
   return found;
 }
@@ -366,26 +366,26 @@ function expressionContainsIdentifier(expression: ts.Expression, name: string): 
 function getLitMixinNames(node: ts.ClassLikeDeclaration, checker?: Checker): string[] {
   const names: string[] = [];
   const heritage = node.heritageClauses?.find(
-    (clause) => clause.token === ts.SyntaxKind.ExtendsKeyword,
+    (clause) => clause.token === api.SyntaxKind.ExtendsKeyword,
   );
   const visit = (expression: ts.Expression) => {
-    if (!is.isCallExpression(expression)) return;
-    if (is.isIdentifier(expression.expression) && expression.expression.text !== "LitElement") {
+    if (!api.isCallExpression(expression)) return;
+    if (api.isIdentifier(expression.expression) && expression.expression.text !== "LitElement") {
       names.push(expression.expression.text);
     }
     for (const argument of expression.arguments) {
-      if (is.isCallExpression(argument)) {
+      if (api.isCallExpression(argument)) {
         visit(argument);
-      } else if (checker && is.isIdentifier(argument) && argument.text !== "LitElement") {
+      } else if (checker && api.isIdentifier(argument) && argument.text !== "LitElement") {
         const symbol = checker.getSymbolAtLocation(argument);
         const resolved =
           symbol && symbol.flags & SymbolFlags.Alias ? checker.getAliasedSymbol(symbol) : symbol;
-        const declaration = symbolDeclarations(resolved, [ts.SyntaxKind.ClassDeclaration]).find(
-          is.isClassDeclaration,
+        const declaration = symbolDeclarations(resolved, [api.SyntaxKind.ClassDeclaration]).find(
+          api.isClassDeclaration,
         );
         if (declaration) {
           const base = declaration.heritageClauses?.find(
-            (clause) => clause.token === ts.SyntaxKind.ExtendsKeyword,
+            (clause) => clause.token === api.SyntaxKind.ExtendsKeyword,
           );
           if (base?.types[0]) visit((base.types[0] as ts.ExpressionWithTypeArguments).expression);
         }
@@ -407,23 +407,23 @@ function getLitBaseClassMembers(
   if (baseMemberResults.has(node)) return baseMemberResults.get(node);
 
   const heritage = node.heritageClauses?.find(
-    (clause) => clause.token === ts.SyntaxKind.ExtendsKeyword,
+    (clause) => clause.token === api.SyntaxKind.ExtendsKeyword,
   );
   const baseMembers: ClassFragment["members"][] = [];
 
   function visit(expression: ts.Expression) {
-    if (is.isCallExpression(expression)) {
+    if (api.isCallExpression(expression)) {
       for (const argument of expression.arguments) visit(argument);
       return;
     }
-    if (!is.isIdentifier(expression) || expression.text === "LitElement") return;
+    if (!api.isIdentifier(expression) || expression.text === "LitElement") return;
     const symbol = context.checker.getSymbolAtLocation(expression);
     const resolved =
       symbol && symbol.flags & SymbolFlags.Alias
         ? context.checker.getAliasedSymbol(symbol)
         : symbol;
-    const declaration = symbolDeclarations(resolved, [ts.SyntaxKind.ClassDeclaration]).find(
-      is.isClassDeclaration,
+    const declaration = symbolDeclarations(resolved, [api.SyntaxKind.ClassDeclaration]).find(
+      api.isClassDeclaration,
     );
     if (!declaration) return;
 
@@ -463,23 +463,23 @@ function getLitSuperclass(
   checker: Checker,
 ): { name: string; module?: string } {
   const heritage = node.heritageClauses?.find(
-    (clause) => clause.token === ts.SyntaxKind.ExtendsKeyword,
+    (clause) => clause.token === api.SyntaxKind.ExtendsKeyword,
   );
   const expression = (heritage?.types[0] as ts.ExpressionWithTypeArguments)?.expression;
 
-  if (!expression || is.isCallExpression(expression)) {
+  if (!expression || api.isCallExpression(expression)) {
     return { name: "LitElement", module: "lit" };
   }
 
   const name = expression.getText();
   if (name === "LitElement") return { name, module: "lit" };
-  if (!is.isIdentifier(expression)) return { name, module: "lit" };
+  if (!api.isIdentifier(expression)) return { name, module: "lit" };
 
   const symbol = checker.getSymbolAtLocation(expression);
   const resolved =
     symbol && symbol.flags & SymbolFlags.Alias ? checker.getAliasedSymbol(symbol) : symbol;
-  const declaration = symbolDeclarations(resolved, [ts.SyntaxKind.ClassDeclaration]).find(
-    is.isClassDeclaration,
+  const declaration = symbolDeclarations(resolved, [api.SyntaxKind.ClassDeclaration]).find(
+    api.isClassDeclaration,
   );
   if (!declaration?.name) return { name, module: "lit" };
 
@@ -493,7 +493,7 @@ function extendsLitElement(node: ts.ClassDeclaration, checker: Checker): boolean
   return inheritsFrom(
     node,
     checker,
-    ({ expression }) => is.isIdentifier(expression) && expression.text === "LitElement",
+    ({ expression }) => api.isIdentifier(expression) && expression.text === "LitElement",
   );
 }
 
@@ -506,9 +506,9 @@ function getDecoratedProperties(
 
   for (const member of node.members) {
     if (
-      !is.isPropertyDeclaration(member) &&
-      !is.isGetAccessorDeclaration(member) &&
-      !is.isSetAccessorDeclaration(member)
+      !api.isPropertyDeclaration(member) &&
+      !api.isGetAccessorDeclaration(member) &&
+      !api.isSetAccessorDeclaration(member)
     )
       continue;
     const decorators = getDecorators(member) ?? [];
@@ -544,14 +544,14 @@ function getDecoratedProperties(
     if (memberDoc.internal) continue;
     const modifiers = getModifiers(member);
     const typeNode = getDecoratedPropertyTypeNode(member, node);
-    const typeSource = is.isPropertyDeclaration(member) ? member : typeNode;
+    const typeSource = api.isPropertyDeclaration(member) ? member : typeNode;
     const typeText = getNodeTypeText(typeSource, context.checker);
     const parsedTypeText = shouldParseDecoratedType(member, modifiers, context.typeParsing)
       ? getParsedTypeText(typeSource, context.checker)
       : undefined;
-    const readonly = is.isGetAccessorDeclaration(member)
+    const readonly = api.isGetAccessorDeclaration(member)
       ? !hasMatchingSetter(member, node) || undefined
-      : modifiers?.some((mod) => mod.kind === ts.SyntaxKind.ReadonlyKeyword) || undefined;
+      : modifiers?.some((mod) => mod.kind === api.SyntaxKind.ReadonlyKeyword) || undefined;
 
     members.push({
       name: nameText,
@@ -568,7 +568,7 @@ function getDecoratedProperties(
       summary: memberDoc.summary,
       deprecated: memberDoc.deprecated,
       privacy: getPrivacy(modifiers),
-      static: modifiers?.some((mod) => mod.kind === ts.SyntaxKind.StaticKeyword) || undefined,
+      static: modifiers?.some((mod) => mod.kind === api.SyntaxKind.StaticKeyword) || undefined,
       readonly,
       internal: isInternal || memberDoc.internal || undefined,
       attribute:
@@ -578,7 +578,7 @@ function getDecoratedProperties(
       reflects: options.reflect ?? memberDoc.reflects,
       default:
         memberDoc.default ??
-        (is.isPropertyDeclaration(member)
+        (api.isPropertyDeclaration(member)
           ? getLiteralDefaultText(member.initializer, context.checker)
           : undefined),
     });
@@ -596,9 +596,9 @@ function shouldParseDecoratedType(
   if (mode === "all") return true;
   return !modifiers?.some(
     (modifier) =>
-      modifier.kind === ts.SyntaxKind.PrivateKeyword ||
-      modifier.kind === ts.SyntaxKind.ProtectedKeyword ||
-      modifier.kind === ts.SyntaxKind.StaticKeyword,
+      modifier.kind === api.SyntaxKind.PrivateKeyword ||
+      modifier.kind === api.SyntaxKind.ProtectedKeyword ||
+      modifier.kind === api.SyntaxKind.StaticKeyword,
   );
 }
 
@@ -612,23 +612,23 @@ function getAccessorPair(
   member: DecoratedMemberDeclaration,
   owner: ts.ClassLikeDeclaration,
 ): { getter?: ts.GetAccessorDeclaration; setter?: ts.SetAccessorDeclaration } | undefined {
-  if (is.isPropertyDeclaration(member)) return undefined;
+  if (api.isPropertyDeclaration(member)) return undefined;
 
   const memberName = member.name.getText();
   const isStatic = hasStaticModifier(member);
-  let getter: ts.GetAccessorDeclaration | undefined = is.isGetAccessorDeclaration(member)
+  let getter: ts.GetAccessorDeclaration | undefined = api.isGetAccessorDeclaration(member)
     ? member
     : undefined;
-  let setter: ts.SetAccessorDeclaration | undefined = is.isSetAccessorDeclaration(member)
+  let setter: ts.SetAccessorDeclaration | undefined = api.isSetAccessorDeclaration(member)
     ? member
     : undefined;
 
   for (const candidate of owner.members) {
-    if (!is.isGetAccessorDeclaration(candidate) && !is.isSetAccessorDeclaration(candidate))
+    if (!api.isGetAccessorDeclaration(candidate) && !api.isSetAccessorDeclaration(candidate))
       continue;
     if (candidate.name.getText() !== memberName || hasStaticModifier(candidate) !== isStatic)
       continue;
-    if (is.isGetAccessorDeclaration(candidate)) getter ??= candidate;
+    if (api.isGetAccessorDeclaration(candidate)) getter ??= candidate;
     else setter ??= candidate;
   }
 
@@ -636,14 +636,14 @@ function getAccessorPair(
 }
 
 function hasStaticModifier(node: ts.Node): boolean {
-  return !!getModifiers(node)?.some((modifier) => modifier.kind === ts.SyntaxKind.StaticKeyword);
+  return !!getModifiers(node)?.some((modifier) => modifier.kind === api.SyntaxKind.StaticKeyword);
 }
 
 function getDecoratedPropertyTypeNode(
   member: DecoratedMemberDeclaration,
   owner: ts.ClassLikeDeclaration,
 ): ts.Node {
-  if (is.isPropertyDeclaration(member)) return member;
+  if (api.isPropertyDeclaration(member)) return member;
 
   const pair = getAccessorPair(member, owner);
   if (pair?.getter?.type) return pair.getter.type;
@@ -712,21 +712,21 @@ type LitPropertyOptions = {
 };
 
 function getDecoratorName(decorator: ts.Decorator, sourceFile: ts.SourceFile): string | undefined {
-  const expression = is.isCallExpression(decorator.expression)
+  const expression = api.isCallExpression(decorator.expression)
     ? decorator.expression.expression
     : decorator.expression;
-  if (!is.isIdentifier(expression)) return undefined;
+  if (!api.isIdentifier(expression)) return undefined;
 
   const names = decoratorNameCache.get(sourceFile) ?? new Map<string, string | undefined>();
   if (names.has(expression.text)) return names.get(expression.text);
 
   for (const statement of sourceFile.statements) {
-    if (!is.isImportDeclaration(statement) || !is.isStringLiteral(statement.moduleSpecifier))
+    if (!api.isImportDeclaration(statement) || !api.isStringLiteral(statement.moduleSpecifier))
       continue;
     const moduleName = statement.moduleSpecifier.text;
     if (moduleName !== "lit" && moduleName !== "lit/decorators.js") continue;
     const named = statement.importClause?.namedBindings;
-    if (!named || !is.isNamedImports(named)) continue;
+    if (!named || !api.isNamedImports(named)) continue;
     const imported = named.elements.find((element) => element.name.text === expression.text);
     if (imported) {
       const name = imported.propertyName?.text ?? imported.name.text;
@@ -742,22 +742,22 @@ function getDecoratorName(decorator: ts.Decorator, sourceFile: ts.SourceFile): s
 }
 
 function getDecoratorOptions(decorator: ts.Decorator): LitPropertyOptions {
-  if (!is.isCallExpression(decorator.expression)) return {};
+  if (!api.isCallExpression(decorator.expression)) return {};
   const options = decorator.expression.arguments[0];
-  if (!options || !is.isObjectLiteralExpression(options)) return {};
+  if (!options || !api.isObjectLiteralExpression(options)) return {};
 
   const result: LitPropertyOptions = {};
   for (const property of options.properties) {
-    if (!is.isPropertyAssignment(property) || !is.isIdentifier(property.name)) continue;
+    if (!api.isPropertyAssignment(property) || !api.isIdentifier(property.name)) continue;
     const name = property.name.text;
     if (name === "attribute") {
-      if (property.initializer.kind === ts.SyntaxKind.FalseKeyword) {
+      if (property.initializer.kind === api.SyntaxKind.FalseKeyword) {
         result.noAttribute = true;
         continue;
       }
-      if (is.isStringLiteralLikeNode(property.initializer))
+      if (api.isStringLiteralLikeNode(property.initializer))
         result.attribute = property.initializer.text;
-    } else if (name === "reflect" && property.initializer.kind === ts.SyntaxKind.TrueKeyword) {
+    } else if (name === "reflect" && property.initializer.kind === api.SyntaxKind.TrueKeyword) {
       result.reflect = true;
     } else if (name === "type") {
       result.type = getLitTypeText(property.initializer);
@@ -769,22 +769,22 @@ function getDecoratorOptions(decorator: ts.Decorator): LitPropertyOptions {
 function getStaticPropertyMetadata(node: ts.ClassLikeDeclaration): ClassFragment["members"] {
   const properties = node.members.find(
     (member): member is ts.PropertyDeclaration | ts.GetAccessorDeclaration =>
-      (is.isPropertyDeclaration(member) || is.isGetAccessorDeclaration(member)) &&
+      (api.isPropertyDeclaration(member) || api.isGetAccessorDeclaration(member)) &&
       member.name.getText() === "properties" &&
-      !!getModifiers(member)?.some((modifier) => modifier.kind === ts.SyntaxKind.StaticKeyword),
+      !!getModifiers(member)?.some((modifier) => modifier.kind === api.SyntaxKind.StaticKeyword),
   );
   if (!properties) return undefined;
-  const initializer = is.isPropertyDeclaration(properties)
+  const initializer = api.isPropertyDeclaration(properties)
     ? properties.initializer
-    : properties?.body?.statements.find(is.isReturnStatement)?.expression;
-  if (!initializer || !is.isObjectLiteralExpression(initializer)) return undefined;
+    : properties?.body?.statements.find(api.isReturnStatement)?.expression;
+  if (!initializer || !api.isObjectLiteralExpression(initializer)) return undefined;
   const constructorDefaults = getConstructorPropertyDefaults(node);
 
   const members: NonNullable<ClassFragment["members"]> = [];
   for (const property of initializer.properties) {
-    if (!is.isPropertyAssignment(property) || !property.name) continue;
+    if (!api.isPropertyAssignment(property) || !property.name) continue;
     const name = property.name.getText().replace(/^['"]|['"]$/g, "");
-    if (!is.isObjectLiteralExpression(property.initializer)) continue;
+    if (!api.isObjectLiteralExpression(property.initializer)) continue;
 
     const options = getObjectOptions(property.initializer);
     members.push({
@@ -801,15 +801,15 @@ function getStaticPropertyMetadata(node: ts.ClassLikeDeclaration): ClassFragment
 
 function getConstructorPropertyDefaults(node: ts.ClassLikeDeclaration): Map<string, string> {
   const defaults = new Map<string, string>();
-  const constructor = node.members.find(is.isConstructorDeclaration);
+  const constructor = node.members.find(api.isConstructorDeclaration);
   for (const statement of constructor?.body?.statements ?? []) {
-    if (!is.isExpressionStatement(statement) || !is.isBinaryExpression(statement.expression))
+    if (!api.isExpressionStatement(statement) || !api.isBinaryExpression(statement.expression))
       continue;
     const assignment = statement.expression;
-    if (assignment.operatorToken.kind !== ts.SyntaxKind.EqualsToken) continue;
+    if (assignment.operatorToken.kind !== api.SyntaxKind.EqualsToken) continue;
     if (
-      !is.isPropertyAccessExpression(assignment.left) ||
-      assignment.left.expression.kind !== ts.SyntaxKind.ThisKeyword
+      !api.isPropertyAccessExpression(assignment.left) ||
+      assignment.left.expression.kind !== api.SyntaxKind.ThisKeyword
     )
       continue;
     defaults.set(assignment.left.name.text, assignment.right.getText());
@@ -822,16 +822,16 @@ function getObjectOptions(
 ): LitPropertyOptions & { default?: string } {
   const result: LitPropertyOptions & { default?: string } = {};
   for (const property of object.properties) {
-    if (!is.isPropertyAssignment(property) || !is.isIdentifier(property.name)) continue;
+    if (!api.isPropertyAssignment(property) || !api.isIdentifier(property.name)) continue;
     const name = property.name.text;
     if (name === "attribute") {
-      if (property.initializer.kind === ts.SyntaxKind.FalseKeyword) {
+      if (property.initializer.kind === api.SyntaxKind.FalseKeyword) {
         result.noAttribute = true;
         continue;
       }
-      if (is.isStringLiteralLikeNode(property.initializer))
+      if (api.isStringLiteralLikeNode(property.initializer))
         result.attribute = property.initializer.text;
-    } else if (name === "reflect" && property.initializer.kind === ts.SyntaxKind.TrueKeyword) {
+    } else if (name === "reflect" && property.initializer.kind === api.SyntaxKind.TrueKeyword) {
       result.reflect = true;
     } else if (name === "type") {
       result.type = getLitTypeText(property.initializer);
@@ -859,11 +859,11 @@ function getCustomElementTagName(node: ts.ClassDeclaration): string | undefined 
   for (const decorator of getDecorators(node) ?? []) {
     if (
       getDecoratorName(decorator, node.getSourceFile()) !== "customElement" ||
-      !is.isCallExpression(decorator.expression)
+      !api.isCallExpression(decorator.expression)
     )
       continue;
     const tag = decorator.expression.arguments[0];
-    if (tag && is.isStringLiteralLikeNode(tag)) return tag.text;
+    if (tag && api.isStringLiteralLikeNode(tag)) return tag.text;
   }
   return undefined;
 }
@@ -907,9 +907,9 @@ function getPrivacy(
   modifiers: readonly ts.Modifier[] | undefined,
 ): "public" | "private" | "protected" | undefined {
   if (!modifiers) return undefined;
-  if (modifiers.some((m) => m.kind === ts.SyntaxKind.PrivateKeyword)) return "private";
-  if (modifiers.some((m) => m.kind === ts.SyntaxKind.ProtectedKeyword)) return "protected";
-  if (modifiers.some((m) => m.kind === ts.SyntaxKind.PublicKeyword)) return "public";
+  if (modifiers.some((m) => m.kind === api.SyntaxKind.PrivateKeyword)) return "private";
+  if (modifiers.some((m) => m.kind === api.SyntaxKind.ProtectedKeyword)) return "protected";
+  if (modifiers.some((m) => m.kind === api.SyntaxKind.PublicKeyword)) return "public";
   return undefined;
 }
 
@@ -995,9 +995,9 @@ function extractCssCustomProps(
   checker: Checker,
 ): ClassFragment["cssProperties"] {
   const stylesMember = node.members.find((m): m is ts.PropertyDeclaration => {
-    if (!is.isPropertyDeclaration(m) || m.name.getText() !== "styles") return false;
+    if (!api.isPropertyDeclaration(m) || m.name.getText() !== "styles") return false;
     const modifiers = getModifiers(m);
-    return modifiers?.some((mod) => mod.kind === ts.SyntaxKind.StaticKeyword) ?? false;
+    return modifiers?.some((mod) => mod.kind === api.SyntaxKind.StaticKeyword) ?? false;
   });
   if (!stylesMember) return undefined;
 
@@ -1005,16 +1005,16 @@ function extractCssCustomProps(
   const initializer = stylesMember.initializer;
   if (!initializer) return properties.length ? properties : undefined;
 
-  const symbol = is.isIdentifier(initializer)
+  const symbol = api.isIdentifier(initializer)
     ? checker.getSymbolAtLocation(initializer)
     : undefined;
   const resolvedSymbol =
     symbol && symbol.flags & SymbolFlags.Alias ? checker.getAliasedSymbol(symbol) : symbol;
 
   for (const declaration of symbolDeclarations(resolvedSymbol, [
-    ts.SyntaxKind.VariableDeclaration,
+    api.SyntaxKind.VariableDeclaration,
   ])) {
-    if (!is.isVariableDeclaration(declaration) || !declaration.initializer) continue;
+    if (!api.isVariableDeclaration(declaration) || !declaration.initializer) continue;
     properties.push(...(parseCssMetadata(declaration.initializer.getText()) ?? []));
   }
 

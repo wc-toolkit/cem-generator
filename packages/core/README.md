@@ -33,7 +33,9 @@ Core engine package for developers and agents building CEM analysis flows.
 - `buildProgramFromTsconfig`
 - `vanillaBuiltin`
 - Types from `./types`
+- Plugin API: `typescriptApi` (the object passed as `context.typescript`), the type guards (`isStringLiteralType`, `isNumberLiteralType`, and the other `is*Type` helpers from `tsrs/sync`), and the `ts` namespace type (AST node types) with the `Checker`, `Program`, `Type`, and `TsSymbol` types. `TsSymbol` is the checker's `Symbol`, renamed so it does not shadow the global
 - Utility re-exports: `resolveInheritedCollection`, `getJSDocInfo`, `getJSDocTagsNamed`
+- `@wc-toolkit/cem-generator/testing`: `createFileContext` and `withFileContext`, for building plugin test contexts without importing `tsrs`
 
 ## Integration pattern
 

@@ -1,11 +1,11 @@
 import path from "node:path";
-import * as is from "tsrs/ast/is";
 import {
   parseCssMetadata,
   type ClassFragment,
   type DetectorPlugin,
   type FileContext,
   type ManifestFragment,
+  typescriptApi as api,
 } from "@wc-toolkit/cem-generator";
 import { withSnippetParser, parseCemClassTags } from "@wc-toolkit/cem-generator-utils";
 
@@ -169,7 +169,7 @@ function parseCustomJsDocTags(comment: string | undefined): ClassFragment["custo
   if (!comment) return undefined;
   return withSnippetParser((parseSnippet) => {
     const sourceFile = parseSnippet(`/**${comment}*/\nclass Doc {}`);
-    const node = sourceFile.statements.find(is.isClassDeclaration);
+    const node = sourceFile.statements.find(api.isClassDeclaration);
     return node ? parseCemClassTags(node).customJsDocTags : undefined;
   });
 }

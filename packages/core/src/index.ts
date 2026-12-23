@@ -1,4 +1,7 @@
 export * from "./types.js";
+export * from "./typescript-api.js";
+export type * as ts from "tsrs/ast";
+export type { Checker, Program, Type, Symbol as TsSymbol } from "tsrs/sync";
 export * from "./program.js";
 export * from "./pipeline.js";
 export * from "./inheritance-plugin.js";

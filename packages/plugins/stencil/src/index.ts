@@ -1,4 +1,3 @@
-import * as ts from "tsrs/ast";
 import {
   getModifiers,
   getDecorators,
@@ -7,7 +6,6 @@ import {
   getParsedTypeText,
   parseCemClassTags,
 } from "@wc-toolkit/cem-generator-utils";
-import * as is from "tsrs/ast/is";
 import {
   detectClassMembers,
   type ClassFragment,
@@ -15,6 +13,8 @@ import {
   type FileContext,
   type ManifestFragment,
   discoverFrameworkApis,
+  type ts,
+  typescriptApi as api,
 } from "@wc-toolkit/cem-generator";
 
 const STENCIL_LIFECYCLE = new Set([
@@ -45,7 +45,7 @@ export function stencilPlugin(): DetectorPlugin {
       const fragment: ManifestFragment = {};
 
       context.sourceFile.forEachChild(function visit(node) {
-        if (is.isClassDeclaration(node) && node.name && getDecorator(node, "Component")) {
+        if (api.isClassDeclaration(node) && node.name && getDecorator(node, "Component")) {
           const classDoc = parseCemClassTags(node);
           const members = detectClassMembers(node, context) ?? [];
           const props = getProps(node, context, members);
@@ -118,7 +118,7 @@ function getProps(
   const props: StencilAttribute[] = [];
 
   for (const member of node.members) {
-    if (!is.isPropertyDeclaration(member)) continue;
+    if (!api.isPropertyDeclaration(member)) continue;
     const decorator = getDecorator(member, "Prop");
     if (!decorator) continue;
 
@@ -145,7 +145,7 @@ function getProps(
 function getEvents(node: ts.ClassDeclaration, context: FileContext): StencilEvent[] {
   const events: StencilEvent[] = [];
   for (const member of node.members) {
-    if (!is.isPropertyDeclaration(member)) continue;
+    if (!api.isPropertyDeclaration(member)) continue;
     const decorator = getDecorator(member, "Event");
     if (!decorator) continue;
 
@@ -164,10 +164,10 @@ function getEvents(node: ts.ClassDeclaration, context: FileContext): StencilEven
 function getDecorator(node: ts.Node, name: string): ts.Decorator | undefined {
   if (!(getDecorators(node) !== undefined)) return undefined;
   return (getDecorators(node) ?? []).find((decorator) => {
-    const expression = is.isCallExpression(decorator.expression)
+    const expression = api.isCallExpression(decorator.expression)
       ? decorator.expression.expression
       : decorator.expression;
-    return is.isIdentifier(expression) && expression.text === name;
+    return api.isIdentifier(expression) && expression.text === name;
   });
 }
 
@@ -176,21 +176,21 @@ function getDecoratorOptions(decorator: ts.Decorator): {
   eventName?: string;
   reflects?: boolean;
 } {
-  if (!is.isCallExpression(decorator.expression)) return {};
+  if (!api.isCallExpression(decorator.expression)) return {};
   const argument = decorator.expression.arguments[0];
-  if (!argument || !is.isObjectLiteralExpression(argument)) return {};
+  if (!argument || !api.isObjectLiteralExpression(argument)) return {};
 
   const result: ReturnType<typeof getDecoratorOptions> = {};
   for (const property of argument.properties) {
-    if (!is.isPropertyAssignment(property)) continue;
+    if (!api.isPropertyAssignment(property)) continue;
     const name = property.name.getText();
-    if (name === "attribute" && is.isStringLiteralLikeNode(property.initializer))
+    if (name === "attribute" && api.isStringLiteralLikeNode(property.initializer))
       result.attribute = property.initializer.text;
-    if (name === "eventName" && is.isStringLiteralLikeNode(property.initializer))
+    if (name === "eventName" && api.isStringLiteralLikeNode(property.initializer))
       result.eventName = property.initializer.text;
     if (
       (name === "reflect" || name === "reflects") &&
-      property.initializer.kind === ts.SyntaxKind.TrueKeyword
+      property.initializer.kind === api.SyntaxKind.TrueKeyword
     ) {
       result.reflects = true;
     }
@@ -200,21 +200,21 @@ function getDecoratorOptions(decorator: ts.Decorator): {
 
 function getComponentTagName(node: ts.ClassDeclaration): string | undefined {
   const decorator = getDecorator(node, "Component");
-  if (!decorator || !is.isCallExpression(decorator.expression)) return undefined;
+  if (!decorator || !api.isCallExpression(decorator.expression)) return undefined;
   const argument = decorator.expression.arguments[0];
-  if (!argument || !is.isObjectLiteralExpression(argument)) return undefined;
+  if (!argument || !api.isObjectLiteralExpression(argument)) return undefined;
   const tag = argument.properties.find(
     (property): property is ts.PropertyAssignment =>
-      is.isPropertyAssignment(property) && property.name.getText() === "tag",
+      api.isPropertyAssignment(property) && property.name.getText() === "tag",
   )?.initializer;
-  return tag && is.isStringLiteralLikeNode(tag) ? tag.text : undefined;
+  return tag && api.isStringLiteralLikeNode(tag) ? tag.text : undefined;
 }
 
 function getExportName(node: ts.ClassDeclaration): string | undefined {
   const modifiers = getModifiers(node);
-  if (!modifiers?.some((modifier) => modifier.kind === ts.SyntaxKind.ExportKeyword))
+  if (!modifiers?.some((modifier) => modifier.kind === api.SyntaxKind.ExportKeyword))
     return undefined;
-  return modifiers.some((modifier) => modifier.kind === ts.SyntaxKind.DefaultKeyword)
+  return modifiers.some((modifier) => modifier.kind === api.SyntaxKind.DefaultKeyword)
     ? "default"
     : node.name?.text;
 }
