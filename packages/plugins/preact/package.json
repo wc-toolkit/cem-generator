@@ -1,6 +1,6 @@
 {
   "name": "@wc-toolkit/cem-generator-preact",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Preact detector plugin for generating Custom Elements Manifests.",
   "keywords": [
     "custom-elements",
