@@ -12,7 +12,7 @@ CSS metadata is parsed with the core CSS parser, so `:host` declarations and
 
 | Feature               | Source                                                           | Output                   |
 | --------------------- | ---------------------------------------------------------------- | ------------------------ |
-| Custom elements       | `class extends HTMLElement` + `customElements.define()`          | `declarations[].tagName` |
+| Custom elements       | `class extends HTMLElement` + `customElements.define()`, or FAST-style `Class.define({ name })` | `declarations[].tagName` |
 | Attributes            | `static observedAttributes`                                      | `attributes[]`           |
 | Properties & methods  | Class fields/methods                                             | `members[]`              |
 | Events                | `dispatchEvent(new Event/CustomEvent(...))` + `@fires` JSDoc tag | `events[]`               |

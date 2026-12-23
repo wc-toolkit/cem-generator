@@ -54,6 +54,15 @@ test("a tag the checker cannot know is no tag", () => {
   assert.ok(elements.every(({ tagName }) => tagName === undefined));
 });
 
+test("a FAST-style Class.define({ name }) registration is the element's tag", () => {
+  const elements = declarationsOf("fast-define-element.ts");
+
+  assert.deepEqual(elements.map(({ name, tagName }) => [name, tagName]).sort(), [
+    ["FastCard", "fast-card"],
+    ["FastConstant", "fast-constant"],
+  ]);
+});
+
 test("a class of the user's own named HTMLElement is not the DOM's", () => {
   assert.deepEqual(declarationsOf("shadowed-html-element.ts"), []);
 });
