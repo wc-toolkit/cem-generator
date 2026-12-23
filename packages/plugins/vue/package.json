@@ -1,6 +1,6 @@
 {
   "name": "@wc-toolkit/cem-generator-vue",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "description": "Vue detector plugin for generating Custom Elements Manifests.",
   "keywords": [
     "custom-elements",
