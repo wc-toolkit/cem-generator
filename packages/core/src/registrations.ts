@@ -7,6 +7,7 @@ import type { Checker } from "tsrs/sync";
 /**
  * Finds statically named custom-element registrations in a source file: a tag given as a string
  * literal, or, with a `checker`, as a constant whose type is one (`customElements.define(TAG, El)`).
+ * FAST-style registrations (`El.define({ name: "tag" })`) count too.
  * Adds every registered class name to `registeredClasses`, including registrations with dynamic tags.
  */
 export function detectCustomElementRegistrations(
@@ -28,6 +29,28 @@ export function detectCustomElementRegistrations(
         registeredClasses?.add(className.text);
         const tag = tagName && tagNameOf(tagName, checker);
         if (tag) registrations.set(className.text, tag);
+      }
+    }
+    if (is.isCallExpression(node) && is.isPropertyAccessExpression(node.expression)) {
+      const [options] = node.arguments;
+      if (
+        node.expression.name.text === "define" &&
+        is.isIdentifier(node.expression.expression) &&
+        options &&
+        is.isObjectLiteralExpression(options)
+      ) {
+        const className = node.expression.expression.text;
+        const nameProperty = options.properties.find(
+          (property) => is.isPropertyAssignment(property) && property.name.getText() === "name",
+        );
+        const tag =
+          nameProperty && is.isPropertyAssignment(nameProperty)
+            ? tagNameOf(nameProperty.initializer, checker)
+            : undefined;
+        if (tag) {
+          registeredClasses?.add(className);
+          registrations.set(className, tag);
+        }
       }
     }
     node.forEachChild(visit);
