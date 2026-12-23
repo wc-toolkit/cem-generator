@@ -1,4 +1,3 @@
-import * as ts from "tsrs/ast";
 import {
   symbolDeclarations,
   getModifiers,
@@ -10,9 +9,6 @@ import {
   parseCemClassTags,
   resolveMeaningfulParsedTypeFromText,
 } from "@wc-toolkit/cem-generator-utils";
-import { SymbolFlags } from "tsrs/sync";
-import * as is from "tsrs/ast/is";
-import type { Checker } from "tsrs/sync";
 import {
   detectClassMembers,
   detectClassEvents,
@@ -22,6 +18,10 @@ import {
   type DetectorPlugin,
   type FileContext,
   type ManifestFragment,
+  type ts,
+  typescriptApi as api,
+  SymbolFlags,
+  type Checker,
 } from "@wc-toolkit/cem-generator";
 
 export function fastPlugin(): DetectorPlugin {
@@ -40,7 +40,11 @@ export function fastPlugin(): DetectorPlugin {
       const fragment: ManifestFragment = {};
 
       context.sourceFile.forEachChild(function visit(node) {
-        if (is.isClassDeclaration(node) && node.name && extendsFastElement(node, context.checker)) {
+        if (
+          api.isClassDeclaration(node) &&
+          node.name &&
+          extendsFastElement(node, context.checker)
+        ) {
           const className = node.name.text;
           const classDoc = parseCemClassTags(node);
           const tagName = getCustomElementTagName(node);
@@ -108,10 +112,10 @@ function getFastSuperclass(
   checker: Checker,
 ): { name: string; module?: string } {
   const heritage = node.heritageClauses?.find(
-    (clause) => clause.token === ts.SyntaxKind.ExtendsKeyword,
+    (clause) => clause.token === api.SyntaxKind.ExtendsKeyword,
   );
   const expression = (heritage?.types[0] as ts.ExpressionWithTypeArguments)?.expression;
-  if (!expression || !is.isIdentifier(expression)) {
+  if (!expression || !api.isIdentifier(expression)) {
     return { name: "FASTElement", module: "@microsoft/fast-element" };
   }
 
@@ -123,8 +127,8 @@ function getFastSuperclass(
   const symbol = checker.getSymbolAtLocation(expression);
   const resolved =
     symbol && symbol.flags & SymbolFlags.Alias ? checker.getAliasedSymbol(symbol) : symbol;
-  const declaration = symbolDeclarations(resolved, [ts.SyntaxKind.ClassDeclaration]).find(
-    is.isClassDeclaration,
+  const declaration = symbolDeclarations(resolved, [api.SyntaxKind.ClassDeclaration]).find(
+    api.isClassDeclaration,
   );
   if (!declaration?.name) return { name, module: "@microsoft/fast-element" };
 
@@ -136,7 +140,7 @@ function extendsFastElement(node: ts.ClassDeclaration, checker: Checker): boolea
     node,
     checker,
     ({ expression }) =>
-      is.isIdentifier(expression) &&
+      api.isIdentifier(expression) &&
       (expression.text === "FASTElement" || expression.text === "FastElement"),
   );
 }
@@ -150,7 +154,7 @@ function getAttrMetadata(
   const attributes: NonNullable<ClassFragment["attributes"]> = [];
 
   for (const member of node.members) {
-    if (!is.isPropertyDeclaration(member)) continue;
+    if (!api.isPropertyDeclaration(member)) continue;
     const attrDecorator = (getDecorators(member) ?? []).find(
       (decorator) => getDecoratorName(decorator) === "attr",
     );
@@ -181,33 +185,33 @@ function getCustomElementTagName(node: ts.ClassDeclaration): string | undefined 
   const decorator = (getDecorators(node) ?? []).find(
     (item) => getDecoratorName(item) === "customElement",
   );
-  if (!decorator || !is.isCallExpression(decorator.expression)) return undefined;
+  if (!decorator || !api.isCallExpression(decorator.expression)) return undefined;
   const argument = decorator.expression.arguments[0];
-  if (argument && is.isStringLiteralLikeNode(argument)) return argument.text;
-  if (!argument || !is.isObjectLiteralExpression(argument)) return undefined;
+  if (argument && api.isStringLiteralLikeNode(argument)) return argument.text;
+  if (!argument || !api.isObjectLiteralExpression(argument)) return undefined;
   const name = argument.properties.find(
     (property): property is ts.PropertyAssignment =>
-      is.isPropertyAssignment(property) && property.name.getText() === "name",
+      api.isPropertyAssignment(property) && property.name.getText() === "name",
   )?.initializer;
-  return name && is.isStringLiteralLikeNode(name) ? name.text : undefined;
+  return name && api.isStringLiteralLikeNode(name) ? name.text : undefined;
 }
 
 function getDecoratorName(decorator: ts.Decorator): string | undefined {
-  const expression = is.isCallExpression(decorator.expression)
+  const expression = api.isCallExpression(decorator.expression)
     ? decorator.expression.expression
     : decorator.expression;
-  return is.isIdentifier(expression) ? expression.text : undefined;
+  return api.isIdentifier(expression) ? expression.text : undefined;
 }
 
 function getAttrOptions(decorator: ts.Decorator): { attribute?: string } {
-  if (!is.isCallExpression(decorator.expression)) return {};
+  if (!api.isCallExpression(decorator.expression)) return {};
   const argument = decorator.expression.arguments[0];
-  if (!argument || !is.isObjectLiteralExpression(argument)) return {};
+  if (!argument || !api.isObjectLiteralExpression(argument)) return {};
   const attribute = argument.properties.find(
     (property): property is ts.PropertyAssignment =>
-      is.isPropertyAssignment(property) && property.name.getText() === "attribute",
+      api.isPropertyAssignment(property) && property.name.getText() === "attribute",
   )?.initializer;
-  return attribute && is.isStringLiteralLikeNode(attribute) ? { attribute: attribute.text } : {};
+  return attribute && api.isStringLiteralLikeNode(attribute) ? { attribute: attribute.text } : {};
 }
 
 function filterFastMembers(members: ClassFragment["members"]): ClassFragment["members"] {
@@ -230,14 +234,14 @@ function mergeFastEvents(
   const byName = new Map((events ?? []).map((event) => [event.name, event]));
 
   function visit(current: ts.Node) {
-    if (is.isClassDeclaration(current)) return;
+    if (api.isClassDeclaration(current)) return;
     if (
-      is.isCallExpression(current) &&
-      is.isPropertyAccessExpression(current.expression) &&
+      api.isCallExpression(current) &&
+      api.isPropertyAccessExpression(current.expression) &&
       current.expression.name.text === "$emit"
     ) {
       const name = current.arguments[0];
-      if (name && is.isStringLiteralLikeNode(name)) {
+      if (name && api.isStringLiteralLikeNode(name)) {
         const detail = current.arguments[1];
         byName.set(name.text, {
           name: name.text,
@@ -255,9 +259,9 @@ function mergeFastEvents(
 
 function getExportName(node: ts.ClassDeclaration): string | undefined {
   const modifiers = getModifiers(node);
-  if (!modifiers?.some((modifier) => modifier.kind === ts.SyntaxKind.ExportKeyword))
+  if (!modifiers?.some((modifier) => modifier.kind === api.SyntaxKind.ExportKeyword))
     return undefined;
-  return modifiers.some((modifier) => modifier.kind === ts.SyntaxKind.DefaultKeyword)
+  return modifiers.some((modifier) => modifier.kind === api.SyntaxKind.DefaultKeyword)
     ? "default"
     : node.name?.text;
 }

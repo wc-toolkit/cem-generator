@@ -1,4 +1,3 @@
-import * as ts from "tsrs/ast";
 import {
   symbolDeclarations,
   getModifiers,
@@ -7,14 +6,15 @@ import {
   typeAtLocation,
   typeToText,
 } from "@wc-toolkit/cem-generator-utils";
-import { SymbolFlags } from "tsrs/sync";
-import * as is from "tsrs/ast/is";
 import {
   type ClassFragment,
   type DetectorPlugin,
   type FileContext,
   type ManifestFragment,
   discoverFrameworkApis,
+  type ts,
+  typescriptApi as api,
+  SymbolFlags,
 } from "@wc-toolkit/cem-generator";
 
 /** Detects custom elements created with Vue's `defineCustomElement`. */
@@ -32,14 +32,14 @@ export function vuePlugin(): DetectorPlugin {
       const tags = getCustomElementRegistrations(context.sourceFile);
 
       context.sourceFile.forEachChild(function visit(node) {
-        if (!is.isCallExpression(node) || !isDefineCustomElementCall(node, defineNames)) {
+        if (!api.isCallExpression(node) || !isDefineCustomElementCall(node, defineNames)) {
           node.forEachChild(visit);
           return;
         }
 
         const declaration = findContainingVariable(node);
         const name =
-          declaration?.name && is.isIdentifier(declaration.name)
+          declaration?.name && api.isIdentifier(declaration.name)
             ? declaration.name.text
             : undefined;
         if (!name) {
@@ -107,13 +107,13 @@ function getDefineCustomElementNames(sourceFile: ts.SourceFile): Set<string> {
   const names = new Set<string>();
   for (const statement of sourceFile.statements) {
     if (
-      !is.isImportDeclaration(statement) ||
-      !is.isStringLiteral(statement.moduleSpecifier) ||
+      !api.isImportDeclaration(statement) ||
+      !api.isStringLiteral(statement.moduleSpecifier) ||
       statement.moduleSpecifier.text !== "vue"
     )
       continue;
     const bindings = statement.importClause?.namedBindings;
-    if (!bindings || !is.isNamedImports(bindings)) continue;
+    if (!bindings || !api.isNamedImports(bindings)) continue;
     for (const element of bindings.elements) {
       if ((element.propertyName?.text ?? element.name.text) === "defineCustomElement")
         names.add(element.name.text);
@@ -123,20 +123,20 @@ function getDefineCustomElementNames(sourceFile: ts.SourceFile): Set<string> {
 }
 
 function isDefineCustomElementCall(node: ts.CallExpression, names: Set<string>): boolean {
-  return is.isIdentifier(node.expression) && names.has(node.expression.text);
+  return api.isIdentifier(node.expression) && names.has(node.expression.text);
 }
 
 function getCustomElementRegistrations(sourceFile: ts.SourceFile): Map<string, string> {
   const tags = new Map<string, string>();
   function visit(node: ts.Node) {
     if (
-      is.isCallExpression(node) &&
-      is.isPropertyAccessExpression(node.expression) &&
+      api.isCallExpression(node) &&
+      api.isPropertyAccessExpression(node.expression) &&
       node.expression.getText(sourceFile) === "customElements.define"
     ) {
       const tag = node.arguments[0];
       const constructor = node.arguments[1];
-      if (tag && is.isStringLiteralLikeNode(tag) && constructor && is.isIdentifier(constructor))
+      if (tag && api.isStringLiteralLikeNode(tag) && constructor && api.isIdentifier(constructor))
         tags.set(constructor.text, tag.text);
     }
     node.forEachChild(visit);
@@ -147,8 +147,8 @@ function getCustomElementRegistrations(sourceFile: ts.SourceFile): Map<string, s
 
 function findContainingVariable(node: ts.Node): ts.VariableDeclaration | undefined {
   let current: ts.Node | undefined = node.parent;
-  while (current && !is.isSourceFile(current)) {
-    if (is.isVariableDeclaration(current)) return current;
+  while (current && !api.isSourceFile(current)) {
+    if (api.isVariableDeclaration(current)) return current;
     current = current.parent;
   }
   return undefined;
@@ -159,23 +159,23 @@ function resolveComponentOptions(
   context: FileContext,
 ): ts.ObjectLiteralExpression | undefined {
   if (!component) return undefined;
-  if (is.isObjectLiteralExpression(component)) return component;
-  if (!is.isIdentifier(component)) return undefined;
+  if (api.isObjectLiteralExpression(component)) return component;
+  if (!api.isIdentifier(component)) return undefined;
   const symbol = context.checker.getSymbolAtLocation(component);
   const resolved =
     symbol && symbol.flags & SymbolFlags.Alias ? context.checker.getAliasedSymbol(symbol) : symbol;
-  const declaration = symbolDeclarations(resolved, [ts.SyntaxKind.VariableDeclaration]).find(
-    is.isVariableDeclaration,
+  const declaration = symbolDeclarations(resolved, [api.SyntaxKind.VariableDeclaration]).find(
+    api.isVariableDeclaration,
   );
   const initializer = declaration?.initializer;
-  if (initializer && is.isObjectLiteralExpression(initializer)) return initializer;
+  if (initializer && api.isObjectLiteralExpression(initializer)) return initializer;
   if (
     initializer &&
-    is.isCallExpression(initializer) &&
-    is.isIdentifier(initializer.expression) &&
+    api.isCallExpression(initializer) &&
+    api.isIdentifier(initializer.expression) &&
     initializer.expression.text === "defineComponent"
   ) {
-    return initializer.arguments[0] && is.isObjectLiteralExpression(initializer.arguments[0])
+    return initializer.arguments[0] && api.isObjectLiteralExpression(initializer.arguments[0])
       ? initializer.arguments[0]
       : undefined;
   }
@@ -187,9 +187,9 @@ function getProps(
   context: FileContext,
 ): NonNullable<ClassFragment["members"]> {
   const props = getObjectProperty(options, "props");
-  if (!props || !is.isObjectLiteralExpression(props.initializer)) return [];
+  if (!props || !api.isObjectLiteralExpression(props.initializer)) return [];
   return props.initializer.properties.flatMap((property) => {
-    if (!is.isPropertyAssignment(property)) return [];
+    if (!api.isPropertyAssignment(property)) return [];
     const name = getPropertyName(property.name);
     if (!name) return [];
     const metadata = getPropMetadata(property.initializer, context);
@@ -209,7 +209,7 @@ function getPropMetadata(
   initializer: ts.Expression,
   context: FileContext,
 ): { type?: string; default?: string } {
-  if (is.isObjectLiteralExpression(initializer)) {
+  if (api.isObjectLiteralExpression(initializer)) {
     const type = getObjectProperty(initializer, "type");
     const defaultValue = getObjectProperty(initializer, "default");
     return {
@@ -221,7 +221,7 @@ function getPropMetadata(
 }
 
 function getVueType(node: ts.Expression, context: FileContext): string | undefined {
-  const name = is.isIdentifier(node) ? node.text : undefined;
+  const name = api.isIdentifier(node) ? node.text : undefined;
   if (name === "String") return "string";
   if (name === "Number") return "number";
   if (name === "Boolean") return "boolean";
@@ -233,12 +233,12 @@ function getVueType(node: ts.Expression, context: FileContext): string | undefin
 function getEmits(options: ts.ObjectLiteralExpression): ClassFragment["events"] {
   const emits = getObjectProperty(options, "emits");
   if (!emits) return undefined;
-  if (is.isArrayLiteralExpression(emits.initializer)) {
+  if (api.isArrayLiteralExpression(emits.initializer)) {
     return emits.initializer.elements.flatMap((event) =>
-      is.isStringLiteralLikeNode(event) ? [{ name: event.text }] : [],
+      api.isStringLiteralLikeNode(event) ? [{ name: event.text }] : [],
     );
   }
-  if (is.isObjectLiteralExpression(emits.initializer)) {
+  if (api.isObjectLiteralExpression(emits.initializer)) {
     return emits.initializer.properties.flatMap((property) => {
       const propertyName = (property as { name?: ts.PropertyName }).name;
       const name = propertyName && getPropertyName(propertyName);
@@ -265,21 +265,21 @@ function getObjectProperty(
 ): ts.PropertyAssignment | undefined {
   return object.properties.find(
     (property): property is ts.PropertyAssignment =>
-      is.isPropertyAssignment(property) && getPropertyName(property.name) === name,
+      api.isPropertyAssignment(property) && getPropertyName(property.name) === name,
   );
 }
 
 function getPropertyName(name: ts.PropertyName): string | undefined {
-  return is.isIdentifier(name) || is.isStringLiteralLikeNode(name) ? name.text : undefined;
+  return api.isIdentifier(name) || api.isStringLiteralLikeNode(name) ? name.text : undefined;
 }
 
 function getExportName(node: ts.VariableDeclaration | undefined): string | undefined {
   const declaration = node?.parent.parent;
-  if (!declaration || !is.isVariableStatement(declaration)) return undefined;
+  if (!declaration || !api.isVariableStatement(declaration)) return undefined;
   const modifiers = getModifiers(declaration);
-  if (!modifiers?.some((modifier) => modifier.kind === ts.SyntaxKind.ExportKeyword))
+  if (!modifiers?.some((modifier) => modifier.kind === api.SyntaxKind.ExportKeyword))
     return undefined;
-  return modifiers.some((modifier) => modifier.kind === ts.SyntaxKind.DefaultKeyword)
+  return modifiers.some((modifier) => modifier.kind === api.SyntaxKind.DefaultKeyword)
     ? "default"
     : node?.name.getText();
 }

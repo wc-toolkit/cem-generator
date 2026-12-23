@@ -1,4 +1,3 @@
-import * as ts from "tsrs/ast";
 import {
   symbolDeclarations,
   primaryDeclaration,
@@ -9,15 +8,16 @@ import {
   parseCemClassTags,
   typeAtLocation,
 } from "@wc-toolkit/cem-generator-utils";
-import { SymbolFlags } from "tsrs/sync";
-import * as is from "tsrs/ast/is";
-import type { Symbol as TsSymbol } from "tsrs/sync";
 import {
   type ClassFragment,
   type DetectorPlugin,
   type FileContext,
   type ManifestFragment,
   discoverFrameworkApis,
+  type ts,
+  typescriptApi as api,
+  SymbolFlags,
+  type TsSymbol,
 } from "@wc-toolkit/cem-generator";
 
 /** Detects components registered with preact-custom-element. */
@@ -37,11 +37,11 @@ export function preactPlugin(): DetectorPlugin {
       const registerNames = getRegisterNames(context.sourceFile);
 
       context.sourceFile.forEachChild(function visit(node) {
-        if (is.isCallExpression(node) && isRegisterCall(node, registerNames)) {
+        if (api.isCallExpression(node) && isRegisterCall(node, registerNames)) {
           const component = node.arguments[0];
           const tagName =
             getStringArgument(node.arguments[1]) ?? getStaticTagName(component, context);
-          if (!component || !tagName || !is.isIdentifier(component)) {
+          if (!component || !tagName || !api.isIdentifier(component)) {
             node.forEachChild(visit);
             return;
           }
@@ -114,12 +114,12 @@ function mergeNamed<T extends { name: string }>(
 function getRegisterNames(sourceFile: ts.SourceFile): Set<string> {
   const names = new Set<string>();
   for (const statement of sourceFile.statements) {
-    if (!is.isImportDeclaration(statement) || !is.isStringLiteral(statement.moduleSpecifier))
+    if (!api.isImportDeclaration(statement) || !api.isStringLiteral(statement.moduleSpecifier))
       continue;
     if (statement.moduleSpecifier.text !== "preact-custom-element") continue;
     const clause = statement.importClause;
     if (clause?.name) names.add(clause.name.text);
-    if (clause?.namedBindings && is.isNamedImports(clause.namedBindings)) {
+    if (clause?.namedBindings && api.isNamedImports(clause.namedBindings)) {
       for (const element of clause.namedBindings.elements) names.add(element.name.text);
     }
   }
@@ -127,11 +127,11 @@ function getRegisterNames(sourceFile: ts.SourceFile): Set<string> {
 }
 
 function isRegisterCall(node: ts.CallExpression, names: Set<string>): boolean {
-  return is.isIdentifier(node.expression) && names.has(node.expression.text);
+  return api.isIdentifier(node.expression) && names.has(node.expression.text);
 }
 
 function getStringArgument(argument: ts.Expression | undefined): string | undefined {
-  return argument && is.isStringLiteralLikeNode(argument) ? argument.text : undefined;
+  return argument && api.isStringLiteralLikeNode(argument) ? argument.text : undefined;
 }
 
 function resolveComponent(
@@ -142,16 +142,16 @@ function resolveComponent(
   const resolved =
     symbol && symbol.flags & SymbolFlags.Alias ? context.checker.getAliasedSymbol(symbol) : symbol;
   return symbolDeclarations(resolved, [
-    ts.SyntaxKind.FunctionDeclaration,
-    ts.SyntaxKind.VariableDeclaration,
-    ts.SyntaxKind.ClassDeclaration,
+    api.SyntaxKind.FunctionDeclaration,
+    api.SyntaxKind.VariableDeclaration,
+    api.SyntaxKind.ClassDeclaration,
   ]).find(
     (
       declaration,
     ): declaration is ts.FunctionDeclaration | ts.VariableDeclaration | ts.ClassDeclaration =>
-      is.isFunctionDeclaration(declaration) ||
-      is.isVariableDeclaration(declaration) ||
-      is.isClassDeclaration(declaration),
+      api.isFunctionDeclaration(declaration) ||
+      api.isVariableDeclaration(declaration) ||
+      api.isClassDeclaration(declaration),
   );
 }
 
@@ -159,12 +159,12 @@ function getComponentMembers(
   declaration: ts.FunctionDeclaration | ts.VariableDeclaration | ts.ClassDeclaration,
   context: FileContext,
 ): ClassFragment["members"] {
-  if (is.isClassDeclaration(declaration)) return undefined;
-  const functionNode = is.isFunctionDeclaration(declaration)
+  if (api.isClassDeclaration(declaration)) return undefined;
+  const functionNode = api.isFunctionDeclaration(declaration)
     ? declaration
     : declaration.initializer &&
-        (is.isArrowFunction(declaration.initializer) ||
-          is.isFunctionExpression(declaration.initializer))
+        (api.isArrowFunction(declaration.initializer) ||
+          api.isFunctionExpression(declaration.initializer))
       ? declaration.initializer
       : undefined;
   const parameter = functionNode?.parameters[0];
@@ -198,7 +198,7 @@ function getParsedTypeTextFromSymbol(
 
 function getObservedAttributes(call: ts.CallExpression): string[] | undefined {
   const argument = call.arguments[2];
-  if (!argument || !is.isArrayLiteralExpression(argument)) return undefined;
+  if (!argument || !api.isArrayLiteralExpression(argument)) return undefined;
   const values = argument.elements
     .map(getStringArgument)
     .filter((value): value is string => !!value);
@@ -206,14 +206,16 @@ function getObservedAttributes(call: ts.CallExpression): string[] | undefined {
 }
 
 function getStaticTagName(component: ts.Expression, context: FileContext): string | undefined {
-  const declaration = is.isIdentifier(component) ? resolveComponent(component, context) : undefined;
-  if (!declaration || !is.isClassDeclaration(declaration)) return undefined;
+  const declaration = api.isIdentifier(component)
+    ? resolveComponent(component, context)
+    : undefined;
+  if (!declaration || !api.isClassDeclaration(declaration)) return undefined;
   const property = declaration.members.find(
-    (member) => is.isPropertyDeclaration(member) && member.name?.getText() === "tagName",
+    (member) => api.isPropertyDeclaration(member) && member.name?.getText() === "tagName",
   );
-  if (!property || !is.isPropertyDeclaration(property)) return undefined;
+  if (!property || !api.isPropertyDeclaration(property)) return undefined;
   const modifiers = getModifiers(property);
-  if (!modifiers?.some((modifier) => modifier.kind === ts.SyntaxKind.StaticKeyword))
+  if (!modifiers?.some((modifier) => modifier.kind === api.SyntaxKind.StaticKeyword))
     return undefined;
   return getStringArgument(property.initializer);
 }
@@ -222,29 +224,29 @@ function getStaticObservedAttributes(
   component: ts.Expression,
   context: FileContext,
 ): string[] | undefined {
-  const identifier = is.isIdentifier(component) ? component : undefined;
+  const identifier = api.isIdentifier(component) ? component : undefined;
   const declaration = identifier && resolveComponent(identifier, context);
-  if (!declaration || !is.isClassDeclaration(declaration)) return undefined;
+  if (!declaration || !api.isClassDeclaration(declaration)) return undefined;
   const property = declaration.members.find(
     (member) =>
-      (is.isPropertyDeclaration(member) || is.isGetAccessorDeclaration(member)) &&
+      (api.isPropertyDeclaration(member) || api.isGetAccessorDeclaration(member)) &&
       member.name?.getText() === "observedAttributes",
   );
   const initializer =
-    property && is.isPropertyDeclaration(property)
+    property && api.isPropertyDeclaration(property)
       ? property.initializer
-      : property && is.isGetAccessorDeclaration(property)
-        ? property.body?.statements.find(is.isReturnStatement)?.expression
+      : property && api.isGetAccessorDeclaration(property)
+        ? property.body?.statements.find(api.isReturnStatement)?.expression
         : undefined;
-  if (!initializer || !is.isArrayLiteralExpression(initializer)) return undefined;
+  if (!initializer || !api.isArrayLiteralExpression(initializer)) return undefined;
   return initializer.elements.map(getStringArgument).filter((value): value is string => !!value);
 }
 
 function getExportName(node: ts.Declaration): string | undefined {
-  if (!is.isClassDeclaration(node) && !is.isFunctionDeclaration(node)) return undefined;
+  if (!api.isClassDeclaration(node) && !api.isFunctionDeclaration(node)) return undefined;
   const modifiers = getModifiers(node);
-  if ((ts.getCombinedModifierFlags(node) & ts.ModifierFlags.Export) === 0) return undefined;
-  return modifiers?.some((modifier) => modifier.kind === ts.SyntaxKind.DefaultKeyword)
+  if ((api.getCombinedModifierFlags(node) & api.ModifierFlags.Export) === 0) return undefined;
+  return modifiers?.some((modifier) => modifier.kind === api.SyntaxKind.DefaultKeyword)
     ? "default"
     : node.name?.text;
 }

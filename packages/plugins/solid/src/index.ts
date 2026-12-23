@@ -1,4 +1,3 @@
-import * as ts from "tsrs/ast";
 import {
   getModifiers,
   primaryDeclaration,
@@ -9,13 +8,14 @@ import {
   getLiteralDefaultText,
   typeAtLocation,
 } from "@wc-toolkit/cem-generator-utils";
-import * as is from "tsrs/ast/is";
 import {
   type ClassFragment,
   type DetectorPlugin,
   type FileContext,
   type ManifestFragment,
   discoverFrameworkApis,
+  type ts,
+  typescriptApi as api,
 } from "@wc-toolkit/cem-generator";
 
 /** Detects custom elements registered with Solid Element's `customElement`. */
@@ -34,7 +34,7 @@ export function solidPlugin(): DetectorPlugin {
       const customElementNames = getCustomElementNames(context.sourceFile);
 
       context.sourceFile.forEachChild(function visit(node) {
-        if (!is.isCallExpression(node) || !isCustomElementCall(node, customElementNames)) {
+        if (!api.isCallExpression(node) || !isCustomElementCall(node, customElementNames)) {
           node.forEachChild(visit);
           return;
         }
@@ -48,7 +48,7 @@ export function solidPlugin(): DetectorPlugin {
         const declaration = findContainingVariable(node);
         const anchor = declaration ?? node.parent;
         const name =
-          declaration?.name && is.isIdentifier(declaration.name)
+          declaration?.name && api.isIdentifier(declaration.name)
             ? declaration.name.text
             : toDeclarationName(tagName);
         const classDoc = parseCemClassTags(anchor);
@@ -109,13 +109,13 @@ function getCustomElementNames(sourceFile: ts.SourceFile): Set<string> {
   const names = new Set<string>();
   for (const statement of sourceFile.statements) {
     if (
-      !is.isImportDeclaration(statement) ||
-      !is.isStringLiteral(statement.moduleSpecifier) ||
+      !api.isImportDeclaration(statement) ||
+      !api.isStringLiteral(statement.moduleSpecifier) ||
       statement.moduleSpecifier.text !== "solid-element"
     )
       continue;
     const bindings = statement.importClause?.namedBindings;
-    if (!bindings || !is.isNamedImports(bindings)) continue;
+    if (!bindings || !api.isNamedImports(bindings)) continue;
     for (const element of bindings.elements) {
       if ((element.propertyName?.text ?? element.name.text) === "customElement")
         names.add(element.name.text);
@@ -125,13 +125,13 @@ function getCustomElementNames(sourceFile: ts.SourceFile): Set<string> {
 }
 
 function isCustomElementCall(node: ts.CallExpression, names: Set<string>): boolean {
-  return is.isIdentifier(node.expression) && names.has(node.expression.text);
+  return api.isIdentifier(node.expression) && names.has(node.expression.text);
 }
 
 function findContainingVariable(node: ts.Node): ts.VariableDeclaration | undefined {
   let current: ts.Node | undefined = node.parent;
-  while (current && !is.isSourceFile(current)) {
-    if (is.isVariableDeclaration(current)) return current;
+  while (current && !api.isSourceFile(current)) {
+    if (api.isVariableDeclaration(current)) return current;
     current = current.parent;
   }
   return undefined;
@@ -143,9 +143,9 @@ function getMembers(
 ): NonNullable<ClassFragment["members"]> {
   const byName = new Map<string, NonNullable<ClassFragment["members"]>[number]>();
   const defaults = node.arguments[1];
-  if (defaults && is.isObjectLiteralExpression(defaults)) {
+  if (defaults && api.isObjectLiteralExpression(defaults)) {
     for (const property of defaults.properties) {
-      if (!is.isPropertyAssignment(property)) continue;
+      if (!api.isPropertyAssignment(property)) continue;
       const name = getPropertyName(property.name);
       if (!name) continue;
       const attribute = kebabCase(name);
@@ -163,7 +163,7 @@ function getMembers(
 
   const template = node.arguments[2];
   const parameter =
-    template && (is.isArrowFunction(template) || is.isFunctionExpression(template))
+    template && (api.isArrowFunction(template) || api.isFunctionExpression(template))
       ? template.parameters[0]
       : undefined;
   if (parameter) {
@@ -192,21 +192,21 @@ function getMembers(
 }
 
 function getExpressionType(node: ts.Expression, context: FileContext): string | undefined {
-  if (is.isStringLiteralLikeNode(node)) return "string";
-  if (is.isNumericLiteral(node)) return "number";
-  if (node.kind === ts.SyntaxKind.TrueKeyword || node.kind === ts.SyntaxKind.FalseKeyword)
+  if (api.isStringLiteralLikeNode(node)) return "string";
+  if (api.isNumericLiteral(node)) return "number";
+  if (node.kind === api.SyntaxKind.TrueKeyword || node.kind === api.SyntaxKind.FalseKeyword)
     return "boolean";
-  if (is.isArrayLiteralExpression(node)) return "array";
-  if (is.isObjectLiteralExpression(node)) return "object";
+  if (api.isArrayLiteralExpression(node)) return "array";
+  if (api.isObjectLiteralExpression(node)) return "object";
   return getNodeTypeText(node, context.checker);
 }
 
 function getStringArgument(argument: ts.Expression | undefined): string | undefined {
-  return argument && is.isStringLiteralLikeNode(argument) ? argument.text : undefined;
+  return argument && api.isStringLiteralLikeNode(argument) ? argument.text : undefined;
 }
 
 function getPropertyName(name: ts.PropertyName): string | undefined {
-  return is.isIdentifier(name) || is.isStringLiteralLikeNode(name) ? name.text : undefined;
+  return api.isIdentifier(name) || api.isStringLiteralLikeNode(name) ? name.text : undefined;
 }
 
 function kebabCase(name: string): string {
@@ -223,11 +223,11 @@ function toDeclarationName(tagName: string): string {
 
 function getExportName(node: ts.VariableDeclaration | undefined): string | undefined {
   const declaration = node?.parent.parent;
-  if (!declaration || !is.isVariableStatement(declaration)) return undefined;
+  if (!declaration || !api.isVariableStatement(declaration)) return undefined;
   const modifiers = getModifiers(declaration);
-  if (!modifiers?.some((modifier) => modifier.kind === ts.SyntaxKind.ExportKeyword))
+  if (!modifiers?.some((modifier) => modifier.kind === api.SyntaxKind.ExportKeyword))
     return undefined;
-  return modifiers.some((modifier) => modifier.kind === ts.SyntaxKind.DefaultKeyword)
+  return modifiers.some((modifier) => modifier.kind === api.SyntaxKind.DefaultKeyword)
     ? "default"
     : node?.name.getText();
 }
