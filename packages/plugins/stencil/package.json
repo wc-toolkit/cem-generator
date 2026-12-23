@@ -1,6 +1,6 @@
 {
   "name": "@wc-toolkit/cem-generator-stencil",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Stencil detector plugin for generating Custom Elements Manifests.",
   "keywords": [
     "custom-elements",

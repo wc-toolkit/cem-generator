@@ -1,6 +1,6 @@
 {
   "name": "@wc-toolkit/cem-generator-bundler",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Vite, Rollup, Rolldown, and Webpack plugins for generating Custom Elements Manifests.",
   "keywords": [
     "custom-elements",
