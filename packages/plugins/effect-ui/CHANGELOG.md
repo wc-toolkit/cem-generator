@@ -1,5 +1,12 @@
 # @wc-toolkit/cem-generator-effect-ui
 
+## 1.1.1
+
+### Patch Changes
+
+- Updated dependencies [5483b0a]
+  - @wc-toolkit/cem-generator@1.0.1
+
 ## 1.1.0
 
 ### Minor Changes

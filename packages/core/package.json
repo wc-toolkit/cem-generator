@@ -1,6 +1,6 @@
 {
   "name": "@wc-toolkit/cem-generator",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Core engine for generating Custom Elements Manifests.",
   "keywords": [
     "custom-elements",
