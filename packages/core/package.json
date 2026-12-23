@@ -7,7 +7,7 @@
     "custom-elements-manifest",
     "web-components"
   ],
-  "homepage": "https://cem-generator.wc-toolkit.com/guide/overview/",
+  "homepage": "https://cem-generator.wc-toolkit.com/",
   "bugs": {
     "url": "https://github.com/wc-toolkit/cem-generator/issues"
   },
