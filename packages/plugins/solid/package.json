@@ -1,6 +1,6 @@
 {
   "name": "@wc-toolkit/cem-generator-solid",
-  "version": "1.0.3",
+  "version": "2.0.0",
   "description": "Solid detector plugin for generating Custom Elements Manifests.",
   "keywords": [
     "custom-elements",

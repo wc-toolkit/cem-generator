@@ -1,5 +1,12 @@
 # @wc-toolkit/cem-generator-bundler
 
+## 1.0.4
+
+### Patch Changes
+
+- Updated dependencies [2c935a8]
+  - @wc-toolkit/cem-generator@1.2.0
+
 ## 1.0.3
 
 ### Patch Changes
