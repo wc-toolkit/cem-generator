@@ -1,5 +1,11 @@
 # @wc-toolkit/cem-generator
 
+## 1.1.1
+
+### Patch Changes
+
+- 1d4600f: Point the package homepage at the documentation overview instead of a page that does not exist.
+
 ## 1.1.0
 
 ### Minor Changes
