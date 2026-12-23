@@ -78,7 +78,7 @@ interface ProgramContext {
   /** The same TypeScript API that `FileContext.typescript` exposes. */
   typescript: TypeScriptApi;
 
-  /** The run's TypeScript program, from `tsrs/sync`. */
+  /** The run's TypeScript program (the `Program` type from `@wc-toolkit/cem-generator`). */
   program: Program;
 
   /** The same type checker as `FileContext.checker`. */
@@ -137,12 +137,12 @@ export const myFrameworkPlugin = (): DetectorPlugin => ({
   // Core analysis: extract fragments from a claimed file
   /** Returns a fragment for each matching class in the file. */
   onFile(context: FileContext): ManifestFragment {
-    const { sourceFile, checker, sourceText, filePath } = context;
+    const { sourceFile, checker, sourceText, filePath, typescript } = context;
     const fragments: ManifestFragment = {};
 
     // Visit all class declarations in the file
     sourceFile.forEachChild((node) => {
-      if (!is.isClassDeclaration(node) || !node.name) return;
+      if (!typescript.isClassDeclaration(node) || !node.name) return;
 
       // Check if class matches your framework (extends base, has decorator, etc.)
       if (!isMyFrameworkComponent(node, checker)) return;
@@ -161,12 +161,17 @@ export const myFrameworkPlugin = (): DetectorPlugin => ({
 The helpers below walk the TypeScript syntax tree and the type checker to decide
 whether a class is a component and to collect its metadata.
 
-Analyze classes with the TypeScript 7.1 client API. AST node types and enums come from `tsrs/ast`, type guards from `tsrs/ast/is`, and checker types from `tsrs/sync`. Use the `checker` from `FileContext` rather than creating your own program. Inside a plugin, `context.typescript` gives you the same API the generator uses, so you can skip importing `tsrs/ast` yourself. A separate import works only when it resolves to the same tsrs copy as cem-generator, so prefer `context.typescript`:
+Plugins depend only on `@wc-toolkit/cem-generator`. Never import `tsrs` directly. The package exports everything a plugin needs:
+
+- **Types:** the `ts` namespace (AST node types such as `ts.ClassDeclaration`), plus `Checker`, `Program`, `Type`, and `TsSymbol`. `TsSymbol` is the checker's `Symbol` type, renamed so it does not shadow the global `Symbol`.
+- **Runtime:** `context.typescript` is the same API the generator uses. It holds the AST factories and enums (`context.typescript.SyntaxKind`), the AST guards (`context.typescript.isClassDeclaration`), the type guards (`context.typescript.isStringLiteralType`), and the flag enums (`context.typescript.SymbolFlags`). These are also exported from the package entry, which is what the effect-ui plugin does with `typescriptApi`.
+
+Always test nodes and types with `context.typescript` guards. Do not compare raw `SyntaxKind` or `TypeFlags` numbers. A second copy of `tsrs` would number them differently, so a guard from that copy would stop matching silently. `context.typescript` always comes from the copy the generator uses.
+
+Use the `checker` from `FileContext` rather than creating your own program:
 
 ```ts
-import * as ts from "tsrs/ast";
-import * as is from "tsrs/ast/is";
-import type { Checker } from "tsrs/sync";
+import type { Checker, ts } from "@wc-toolkit/cem-generator";
 import { getDecorators } from "@wc-toolkit/cem-generator-utils";
 
 /**
@@ -251,15 +256,14 @@ with `@SimpleComponent`, builds a fragment for each one, and reads their fields.
 
 ```ts
 // my-plugin.ts
-import * as ts from "tsrs/ast";
-import * as is from "tsrs/ast/is";
-import type { Checker } from "tsrs/sync";
+import type { Checker, ts } from "@wc-toolkit/cem-generator";
 import { getDecorators } from "@wc-toolkit/cem-generator-utils";
 import type {
   DetectorPlugin,
   FileContext,
   ClassFragment,
   ManifestFragment,
+  TypeScriptApi,
 } from "@wc-toolkit/cem-generator";
 
 /** A detector for classes decorated with `@SimpleComponent`. */
@@ -273,11 +277,11 @@ export const mySimplePlugin = (): DetectorPlugin => ({
 
   /** Returns one fragment per decorated class in the file. */
   onFile(context) {
-    const { sourceFile, checker, filePath } = context;
+    const { sourceFile, checker, typescript } = context;
     const fragments: ManifestFragment = {};
 
     sourceFile.forEachChild((node) => {
-      if (!is.isClassDeclaration(node) || !node.name) return;
+      if (!typescript.isClassDeclaration(node) || !node.name) return;
       if (!getDecorators(node)?.some((d) => d.expression.getText().includes("SimpleComponent")))
         return;
 
@@ -286,7 +290,7 @@ export const mySimplePlugin = (): DetectorPlugin => ({
         name: className,
         tagName: className.toLowerCase().replace(/component$/, ""),
         description: "A simple component",
-        members: extractMembers(node, checker),
+        members: extractMembers(node, checker, typescript),
       };
     });
 
@@ -298,12 +302,16 @@ export const mySimplePlugin = (): DetectorPlugin => ({
  * Reads the public and private fields of a class.
  * Returns `undefined` when the class has no fields, so the manifest omits the key.
  */
-function extractMembers(node: ts.ClassDeclaration, checker: Checker): ClassFragment["members"] {
+function extractMembers(
+  node: ts.ClassDeclaration,
+  checker: Checker,
+  typescript: TypeScriptApi,
+): ClassFragment["members"] {
   const members: ClassFragment["members"] = [];
 
   for (const member of node.members) {
-    if (!is.isPropertyDeclaration(member) || !member.name) continue;
-    if (!is.isIdentifier(member.name)) continue;
+    if (!typescript.isPropertyDeclaration(member) || !member.name) continue;
+    if (!typescript.isIdentifier(member.name)) continue;
 
     const propName = member.name.text;
     const type = member.type
@@ -314,10 +322,11 @@ function extractMembers(node: ts.ClassDeclaration, checker: Checker): ClassFragm
       name: propName,
       kind: "field",
       type,
-      privacy: member.modifiers?.some((m) => m.kind === ts.SyntaxKind.PrivateKeyword)
+      privacy: member.modifiers?.some((m) => m.kind === typescript.SyntaxKind.PrivateKeyword)
         ? "private"
         : "public",
-      static: member.modifiers?.some((m) => m.kind === ts.SyntaxKind.StaticKeyword) ?? false,
+      static:
+        member.modifiers?.some((m) => m.kind === typescript.SyntaxKind.StaticKeyword) ?? false,
     });
   }
 
@@ -373,6 +382,59 @@ export const myAnnotatorPlugin = (): AnnotatorPlugin => ({
   },
 });
 ```
+
+## Literal Types and Type Guards
+
+Narrow a node with an AST guard, then ask the checker for its type. Use the type guards on `context.typescript` (also exported from the package) to test the result. The example below resolves `pageSize = PAGE_SIZE` to `10`, and reads the entries of a `CustomEvent<T>` map:
+
+```ts
+import type { ClassFragment, FileContext, ts } from "@wc-toolkit/cem-generator";
+
+function readDefault(initializer: ts.Expression, context: FileContext): string | undefined {
+  const { typescript, checker } = context;
+  if (typescript.isStringLiteral(initializer)) return initializer.text;
+  if (!typescript.isIdentifier(initializer)) return undefined;
+
+  const type = checker.getTypeAtLocation(initializer);
+  if (typescript.isNumberLiteralType(type)) return String(type.value);
+  if (typescript.isStringLiteralType(type)) return type.value;
+  return undefined;
+}
+
+function readEventMap(typeNode: ts.TypeNode, context: FileContext): ClassFragment["events"] {
+  const { typescript, checker } = context;
+  const entries = checker.getPropertiesOfType(checker.getTypeAtLocation(typeNode));
+  return entries.flatMap((entry) => {
+    const entryType = checker.getTypeOfSymbol(entry);
+    if (!typescript.isTypeReference(entryType)) return [];
+    const [detail] = checker.getTypeArguments(entryType);
+    return [{ name: entry.name, type: detail ? checker.typeToString(detail) : "unknown" }];
+  });
+}
+```
+
+## Testing Plugins
+
+`@wc-toolkit/cem-generator/testing` builds the same `FileContext` and `ProgramContext` a plugin receives during generation, without a project of your own. It writes the source to a temporary project, creates the program, and returns the contexts. Each program starts a compiler server, so use `withFileContext`, which disposes the fixture even when the test throws:
+
+```ts
+import { withFileContext } from "@wc-toolkit/cem-generator/testing";
+
+const fragments = await withFileContext(
+  `export class PagerElement extends HTMLElement { pageSize = 10; }`,
+  { files: { "lib/base.ts": "export class Base {}" } },
+  ({ fileContext }) => myPlugin.onFile(fileContext),
+);
+```
+
+Options:
+
+- `fileName`: source file name inside the project (default `index.ts`).
+- `files`: extra project files, keyed by relative path.
+- `compilerOptions`: merged over the defaults written to the temporary `tsconfig.json`.
+- `typeParsing`: forwarded to `FileContext.typeParsing` (default `"public"`).
+
+When you need the fixture across several tests, call `createFileContext` and call `dispose()` in an `afterEach` hook.
 
 ## Tips
 

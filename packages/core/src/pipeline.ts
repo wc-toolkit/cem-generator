@@ -1,5 +1,4 @@
 import * as ts from "tsrs/ast";
-import * as is from "tsrs/ast/is";
 import type { API, Checker, CompilerOptions } from "tsrs/sync";
 import path from "node:path";
 import fs from "node:fs";
@@ -15,11 +14,11 @@ import {
   AnnotatorPlugin,
   FileContext,
   ProgramContext,
-  TypeScriptApi,
   Plugin,
   isDetectorPlugin,
   isAnnotatorPlugin,
 } from "./types.js";
+import { typescriptApi } from "./typescript-api.js";
 import {
   buildCompilerOptions,
   createFallbackProgram,
@@ -876,8 +875,6 @@ function claimFile(
   }
   return claims;
 }
-
-const typescriptApi = { ...ts, ...is } as TypeScriptApi;
 
 function analyzeFile(
   sourceFile: ts.SourceFile,
