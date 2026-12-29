@@ -66,7 +66,11 @@ export interface CustomTagOptions {
 }
 
 export interface ModulePathResolverOptions {
-  /** Transform the source module path into the published runtime module path. */
+  /**
+   * Transform the source module path into the published runtime module path.
+   * `name` and `tagName` are undefined for a file without a tagged element, including a file that is
+   * only referenced, such as a mixin's module.
+   */
   modulePathTemplate?: (modulePath: string, name?: string, tagName?: string) => string;
   /** Add a separate module containing the custom-element definition export. */
   definitionPathTemplate?: (modulePath: string, name?: string, tagName?: string) => string;
@@ -308,6 +312,15 @@ function analyzeProgram(
   }
   prefetchMemberTypes(api, checker, prefetchTargets);
 
+  const resolveModulePath = (sourcePath: string, declaration?: ClassFragment): string =>
+    modulePathSkip
+      ? sourcePath
+      : modulePathTemplate
+        ? normalizeModulePath(
+            modulePathTemplate(sourcePath, declaration?.name, declaration?.tagName),
+          )
+        : runtimeResolver(sourcePath);
+
   for (const sourceFile of filteredFiles) {
     const moduleDeclarations = analyzeFile(
       sourceFile,
@@ -322,16 +335,9 @@ function analyzeProgram(
         (declaration) => declaration.tagName && !modulePathExclude.includes(declaration.name),
       );
       const sourcePath = sourceFile.fileName;
-      const resolvedPath = modulePathSkip
-        ? sourcePath
-        : modulePathTemplate
-          ? normalizeModulePath(
-              modulePathTemplate(sourcePath, pathDeclaration?.name, pathDeclaration?.tagName),
-            )
-          : runtimeResolver(sourcePath);
       manifest.modules.push({
         source: sourcePath,
-        path: resolvedPath,
+        path: resolveModulePath(sourcePath, pathDeclaration),
         ...(!modulePathSkip && typeDefinitionPathTemplate && pathDeclaration
           ? {
               typeDefinitionPath: normalizeModulePath(
@@ -357,12 +363,18 @@ function analyzeProgram(
   applyBuiltInInheritance(manifest, inheritance);
   applyAnnotators(manifest, annotators, runContext);
 
+  const projectFiles = new Set<string>(
+    [...sourceFiles, ...additionalFiles].map((sourceFile) => sourceFile.fileName),
+  );
   const cem = toCemPackage(manifest, {
     sort,
     deprecatedLast,
     customJsDocTags: customJsDocTagsConfig,
     definitionPathTemplate: modulePathSkip ? undefined : definitionPathTemplate,
     excludedNames: new Set(modulePathExclude),
+    // Resolved on demand so `modulePathTemplate` runs only for referenced files, not every project file.
+    resolveUnlistedModule: (sourcePath) =>
+      projectFiles.has(sourcePath) ? resolveModulePath(sourcePath) : undefined,
   });
   normalizeSourcePaths(cem, projectDir);
   validateGeneratedManifest(
@@ -1198,6 +1210,8 @@ function toCemPackage(
     customJsDocTags?: CustomTagOptions;
     definitionPathTemplate?: (modulePath: string, name?: string, tagName?: string) => string;
     excludedNames?: Set<string>;
+    /** Resolves a referenced project file that has no module entry in the manifest. */
+    resolveUnlistedModule?: ModuleReferenceResolver;
   } = {
     sort: false,
     deprecatedLast: false,
@@ -1236,7 +1250,7 @@ function toCemPackage(
     return module;
   });
 
-  rewriteKnownModuleReferences(modules, internal);
+  rewriteKnownModuleReferences(modules, internal, options.resolveUnlistedModule);
 
   if (options.definitionPathTemplate) {
     const definitionModules: JavaScriptModule[] = [];
@@ -1278,9 +1292,12 @@ function toCemPackage(
   } as CemPackage;
 }
 
+type ModuleReferenceResolver = (sourcePath: string) => string | undefined;
+
 function rewriteKnownModuleReferences(
   modules: JavaScriptModule[],
   internal: InternalManifest,
+  resolveUnlistedModule?: ModuleReferenceResolver,
 ): void {
   const paths = new Map<string, string>();
   for (const module of internal.modules) {
@@ -1289,25 +1306,28 @@ function rewriteKnownModuleReferences(
     paths.set(toPosixPath(module.source), module.path);
   }
 
+  const resolve: ModuleReferenceResolver = (reference) =>
+    paths.get(reference) ?? paths.get(toPosixPath(reference)) ?? resolveUnlistedModule?.(reference);
+
   for (const module of modules) {
-    rewriteModuleReferences(module.declarations, paths);
-    rewriteModuleReferences(module.exports, paths);
+    rewriteModuleReferences(module.declarations, resolve);
+    rewriteModuleReferences(module.exports, resolve);
   }
 }
 
-function rewriteModuleReferences(value: unknown, paths: Map<string, string>): void {
+function rewriteModuleReferences(value: unknown, resolve: ModuleReferenceResolver): void {
   if (Array.isArray(value)) {
-    for (const item of value) rewriteModuleReferences(item, paths);
+    for (const item of value) rewriteModuleReferences(item, resolve);
     return;
   }
   if (!value || typeof value !== "object") return;
 
   const record = value as Record<string, unknown>;
   if (typeof record.module === "string") {
-    const resolved = paths.get(record.module) ?? paths.get(toPosixPath(record.module));
+    const resolved = resolve(record.module);
     if (resolved) record.module = resolved;
   }
-  for (const nested of Object.values(record)) rewriteModuleReferences(nested, paths);
+  for (const nested of Object.values(record)) rewriteModuleReferences(nested, resolve);
 }
 
 function toCustomElementDeclaration(

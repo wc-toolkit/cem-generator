@@ -24,8 +24,14 @@ export type HeritageMatcher = (match: HeritageMatch) => boolean;
  * The traversal follows identifiers and property accesses to their declarations
  * by the type checker, so a custom base class declared in another module is
  * found without knowing that module. A mixin call, as
- * `extends WithTheme(CardBase)`, is followed through its arguments. A cycle of
- * classes extending each other stops at the first base it has already seen.
+ * `extends WithTheme(CardBase)`, is followed through its arguments. A base held
+ * in a variable, as `const Base = WithTheme(CardBase) as typeof CardBase`, is
+ * followed through its initializer. Type assertions and parentheses are ignored.
+ * A cycle of classes extending each other stops at the first base it has already
+ * seen.
+ *
+ * The walk is syntactic rather than based on `checker.getBaseTypes()` because
+ * matchers rely on the expression as written and its import-resolved symbol.
  */
 export function inheritsFrom(
   node: ts.ClassLikeDeclaration,
@@ -38,7 +44,8 @@ export function inheritsFrom(
   if (!heritage) return false;
 
   const seen = new Set<ts.Node>();
-  const visit = (expression: ts.Expression): boolean => {
+  const visit = (wrapped: ts.Expression): boolean => {
+    const expression = unwrapExpression(wrapped);
     if (seen.has(expression)) return false;
     seen.add(expression);
 
@@ -58,11 +65,33 @@ export function inheritsFrom(
 
     if (matches({ expression, symbol: resolved, declaration, checker })) return true;
 
-    const base = declaration?.heritageClauses?.find(
+    if (!declaration) {
+      const variable = symbolDeclarations(resolved, [ts.SyntaxKind.VariableDeclaration]).find(
+        is.isVariableDeclaration,
+      );
+      return !!variable?.initializer && visit(variable.initializer);
+    }
+
+    const base = declaration.heritageClauses?.find(
       (clause) => clause.token === ts.SyntaxKind.ExtendsKeyword,
     );
     return !!base?.types[0] && visit((base.types[0] as ts.ExpressionWithTypeArguments).expression);
   };
 
   return heritage.types.some((type) => visit((type as ts.ExpressionWithTypeArguments).expression));
+}
+
+/** Strips the parentheses and type-only syntax around an expression. */
+function unwrapExpression(expression: ts.Expression): ts.Expression {
+  let current = expression;
+  while (
+    is.isParenthesizedExpression(current) ||
+    is.isAsExpression(current) ||
+    is.isSatisfiesExpression(current) ||
+    is.isTypeAssertion(current) ||
+    is.isNonNullExpression(current)
+  ) {
+    current = current.expression;
+  }
+  return current;
 }

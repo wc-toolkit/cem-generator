@@ -11,7 +11,10 @@ Path handling can be configured through `modulePathResolver`:
 const manifest = generateCem({
   modulePathResolver: {
     /** Convert the analyzed source file into its published JavaScript module. */
-    modulePathTemplate: (modulePath, name, tagName) => `dist/components/${tagName}/${name}.js`,
+    modulePathTemplate: (modulePath, name, tagName) =>
+      name && tagName
+        ? `dist/components/${tagName}/${name}.js`
+        : modulePath.replace(/^.*\/src\//, "dist/").replace(/\.ts$/, ".js"),
     /** Do not use an excluded declaration to provide component metadata. */
     exclude: ["InternalElement"],
     /** Set to true to leave module paths unchanged. */
@@ -21,6 +24,8 @@ const manifest = generateCem({
 ```
 
 `modulePathTemplate` receives the original source path, declaration name, and custom-element tag name. `skip` disables path transformations. `exclude` excludes named declarations from the resolver's component metadata selection.
+
+`name` and `tagName` are `undefined` when a file has no tagged element. The template is also called this way for a project file that has no manifest entry but is referenced by one, such as a mixin's module in `inheritedFrom.module`. Return a path based on `modulePath` in that case.
 
 ```jsonc
 {

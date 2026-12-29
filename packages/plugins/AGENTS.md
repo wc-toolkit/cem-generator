@@ -27,7 +27,8 @@ framework name in the file at all. Do not narrow the prefilter to a literal
 
 Use `inheritsFrom()` from `@wc-toolkit/cem-generator-utils` for that decision
 instead of hand-rolling a heritage walk. It follows identifiers, property
-accesses, and mixin arguments across files, and stops on cycles:
+accesses, mixin arguments, and bases held in variables across files, and stops
+on cycles:
 
 ```ts
 import { inheritsFrom } from "@wc-toolkit/cem-generator-utils";

@@ -38,3 +38,42 @@ test("ignores subclasses of base classes unrelated to Lit", () => {
 
   assert.equal(declaration, undefined);
 });
+
+test("detects Lit components extending a base held in a constant", () => {
+  const manifest = generateCem({ tsConfigPath: fixturesTsConfig, plugins: [litPlugin()] });
+  const declarations = manifest.modules.flatMap((module) => module.declarations);
+
+  const declaration = declarations.find((item) => item.name === "ConstantBaseElement");
+  assert.equal(declaration?.tagName, "constant-base-element");
+  assert.equal(declaration?.superclass?.name, "SignalBase");
+  assert.equal(
+    declarations.find((item) => item.name === "SelfReferencingBaseElement"),
+    undefined,
+  );
+});
+
+test("resolves inheritedFrom modules that have no manifest entry of their own", () => {
+  const inheritedModule = (options) => {
+    const manifest = generateCem({
+      tsConfigPath: fixturesTsConfig,
+      plugins: [litPlugin()],
+      ...options,
+    });
+    assert.ok(!manifest.modules.some((module) => module.path.includes("mixin-only-module")));
+    return manifest.modules
+      .flatMap((module) => module.declarations)
+      .find((item) => item.name === "MixinOnlyConsumer")
+      ?.members?.find((member) => member.name === "mixinOnlyValue")?.inheritedFrom?.module;
+  };
+
+  assert.equal(inheritedModule(), "mixin-only-module.ts");
+  assert.equal(
+    inheritedModule({
+      modulePathResolver: {
+        modulePathTemplate: (modulePath) =>
+          `dist/${path.basename(modulePath).replace(/\.ts$/, ".js")}`,
+      },
+    }),
+    "dist/mixin-only-module.js",
+  );
+});
