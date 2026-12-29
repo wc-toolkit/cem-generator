@@ -1,5 +1,14 @@
 # @wc-toolkit/cem-generator-stencil
 
+## 2.0.1
+
+### Patch Changes
+
+- Updated dependencies [34168d1]
+- Updated dependencies [34168d1]
+  - @wc-toolkit/cem-generator-utils@1.0.1
+  - @wc-toolkit/cem-generator@1.2.1
+
 ## 2.0.0
 
 ### Patch Changes

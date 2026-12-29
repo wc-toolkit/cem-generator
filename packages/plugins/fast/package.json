@@ -1,6 +1,6 @@
 {
   "name": "@wc-toolkit/cem-generator-fast",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "description": "FAST detector plugin for generating Custom Elements Manifests.",
   "keywords": [
     "custom-elements",
