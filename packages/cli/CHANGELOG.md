@@ -1,5 +1,12 @@
 # @wc-toolkit/cem-generator-cli
 
+## 1.0.5
+
+### Patch Changes
+
+- Updated dependencies [34168d1]
+  - @wc-toolkit/cem-generator@1.2.1
+
 ## 1.0.4
 
 ### Patch Changes
